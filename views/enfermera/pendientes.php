@@ -5,6 +5,10 @@ $ordenesPorPaciente = [];
 foreach ($ordenesPendientes as $orden) {
     $ordenesPorPaciente[$orden['paciente_id']][] = $orden;
 }
+$historialPorPaciente = [];
+foreach ($aplicacionesRealizadas as $aplicacion) {
+    $historialPorPaciente[$aplicacion['paciente_id']][] = $aplicacion;
+}
 ?>
 
 <div class="container-fluid py-4">
@@ -24,6 +28,11 @@ foreach ($ordenesPendientes as $orden) {
     <?php elseif (($_GET['success'] ?? '') === 'despacho_realizado'): ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             Aplicación registrada y existencia actualizada.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php elseif (($_GET['success'] ?? '') === 'aplicaciones_paciente_registradas'): ?>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            Aplicaciones registradas en el historial y existencias actualizadas.
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php endif; ?>
@@ -99,32 +108,32 @@ foreach ($ordenesPendientes as $orden) {
                             <div id="<?= $contenidoId ?>" class="accordion-collapse collapse"
                                  aria-labelledby="<?= $encabezadoId ?>">
                                 <div class="accordion-body p-0">
-                                    <div class="d-flex justify-content-end p-3 border-bottom">
-                                        <a class="btn btn-sm btn-outline-primary"
-                                           href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>"
-                                           target="_blank" rel="noopener">
-                                            <i class="bi bi-printer me-1"></i>Imprimir hoja de aplicación
-                                        </a>
-                                    </div>
                                     <div class="list-group list-group-flush">
                                         <?php foreach ($ordenesPaciente as $orden): ?>
                                             <div class="list-group-item">
-                                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                                                    <div>
-                                                        <strong><?= htmlspecialchars($orden['producto'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                                        <small class="d-block text-muted">Dr(a). <?= htmlspecialchars($orden['medico'], ENT_QUOTES, 'UTF-8') ?></small>
-                                                        <div class="small">Cantidad: <?= htmlspecialchars($orden['cantidad'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($orden['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></div>
-                                                        <?php if ($orden['indicaciones']): ?><div class="small">Indicaciones: <?= htmlspecialchars($orden['indicaciones'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
-                                                    </div>
-                                                    <form action="index.php?action=despachar_producto" method="POST">
-                                                        <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                                                        <input type="hidden" name="orden_id" value="<?= (int)$orden['id'] ?>">
-                                                        <input type="hidden" name="return_to" value="pendientes_enfermeria">
-                                                        <button type="submit" class="btn btn-sm btn-success">Registrar aplicación</button>
-                                                    </form>
+                                                <div>
+                                                    <strong><?= htmlspecialchars($orden['producto'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                                    <small class="d-block text-muted">Dr(a). <?= htmlspecialchars($orden['medico'], ENT_QUOTES, 'UTF-8') ?></small>
+                                                    <div class="small">Cantidad: <?= htmlspecialchars($orden['cantidad'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($orden['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></div>
+                                                    <?php if ($orden['indicaciones']): ?><div class="small">Indicaciones: <?= htmlspecialchars($orden['indicaciones'], ENT_QUOTES, 'UTF-8') ?></div><?php endif; ?>
                                                 </div>
                                             </div>
                                         <?php endforeach; ?>
+                                    </div>
+                                    <div class="d-flex flex-wrap justify-content-end gap-2 p-3 border-top">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer me-1"></i>Imprimir ticket
+                                        </a>
+                                        <form action="index.php?action=registrar_aplicaciones_paciente" method="POST"
+                                              onsubmit="return confirm('Confirma que ya se aplicaron todos los medicamentos e insumos pendientes de este paciente.');">
+                                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                            <input type="hidden" name="paciente_id" value="<?= (int)$pacienteId ?>">
+                                            <button type="submit" class="btn btn-sm btn-success">
+                                                <i class="bi bi-check2-circle me-1"></i>Registrar todas las aplicaciones
+                                            </button>
+                                        </form>
                                     </div>
                                 </div>
                             </div>
@@ -134,6 +143,77 @@ foreach ($ordenesPendientes as $orden) {
                         <div class="p-4 text-center text-muted">No hay pacientes con medicamentos o insumos pendientes de aplicación.</div>
                     <?php endif; ?>
                 </div>
+            </div>
+        </div>
+
+        <div class="col-12">
+            <div class="card shadow-sm">
+                <div class="card-header bg-success-subtle">
+                    <strong><i class="bi bi-clock-history me-2"></i>Historial de aplicaciones realizadas (<?= count($aplicacionesRealizadas) ?>)</strong>
+                </div>
+                <?php if ($historialPorPaciente): ?>
+                    <div class="accordion accordion-flush">
+                        <?php foreach ($historialPorPaciente as $pacienteId => $historialPaciente): ?>
+                            <?php
+                            $ultimaAplicacion = $historialPaciente[0];
+                            $historialHeaderId = 'historial-aplicaciones-' . (int)$pacienteId;
+                            $historialContentId = 'historial-detalle-' . (int)$pacienteId;
+                            ?>
+                            <div class="accordion-item">
+                                <h3 class="accordion-header" id="<?= $historialHeaderId ?>">
+                                    <button class="accordion-button collapsed" type="button" data-bs-toggle="collapse"
+                                            data-bs-target="#<?= $historialContentId ?>" aria-expanded="false"
+                                            aria-controls="<?= $historialContentId ?>">
+                                        <span>
+                                            <strong><?= htmlspecialchars($ultimaAplicacion['nombres'] . ' ' . $ultimaAplicacion['apellidos'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                            <small class="d-block text-muted">
+                                                <?= htmlspecialchars($ultimaAplicacion['expediente'], ENT_QUOTES, 'UTF-8') ?>
+                                                · <?= count($historialPaciente) ?> aplicaciones registradas
+                                            </small>
+                                        </span>
+                                    </button>
+                                </h3>
+                                <div id="<?= $historialContentId ?>" class="accordion-collapse collapse"
+                                     aria-labelledby="<?= $historialHeaderId ?>">
+                                    <div class="list-group list-group-flush">
+                                        <?php foreach ($historialPaciente as $aplicacion): ?>
+                                            <div class="list-group-item">
+                                                <div class="d-flex flex-wrap justify-content-between gap-2">
+                                                    <div>
+                                                        <strong><?= htmlspecialchars($aplicacion['producto'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                                        <div class="small">
+                                                            Cantidad: <?= htmlspecialchars($aplicacion['cantidad'], ENT_QUOTES, 'UTF-8') ?>
+                                                            <?= htmlspecialchars($aplicacion['unidad_medida'], ENT_QUOTES, 'UTF-8') ?>
+                                                        </div>
+                                                        <?php if ($aplicacion['indicaciones']): ?>
+                                                            <div class="small">Indicaciones: <?= htmlspecialchars($aplicacion['indicaciones'], ENT_QUOTES, 'UTF-8') ?></div>
+                                                        <?php endif; ?>
+                                                        <small class="text-muted">
+                                                            Médico: <?= htmlspecialchars($aplicacion['medico'], ENT_QUOTES, 'UTF-8') ?>
+                                                            · Registró: <?= htmlspecialchars($aplicacion['enfermeria'] ?: 'Usuario no disponible', ENT_QUOTES, 'UTF-8') ?>
+                                                        </small>
+                                                    </div>
+                                                    <small class="text-muted">
+                                                        <?= $aplicacion['despachado_en'] ? htmlspecialchars(date('d/m/Y H:i', strtotime($aplicacion['despachado_en'])), ENT_QUOTES, 'UTF-8') : 'Fecha no disponible' ?>
+                                                    </small>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                    <div class="d-flex justify-content-end p-3 border-top">
+                                        <a class="btn btn-sm btn-outline-primary"
+                                           href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>"
+                                           target="_blank" rel="noopener">
+                                            <i class="bi bi-printer me-1"></i>Ver / imprimir solicitud de aplicación
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endforeach; ?>
+                    </div>
+                <?php else: ?>
+                    <div class="p-4 text-center text-muted">Todavía no hay aplicaciones registradas.</div>
+                <?php endif; ?>
             </div>
         </div>
     </div>

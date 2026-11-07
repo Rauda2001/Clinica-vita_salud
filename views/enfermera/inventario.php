@@ -24,13 +24,15 @@
             <div class="card shadow-sm">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <strong>Stock de medicamentos e insumos</strong>
+                    <?php if ($esAdmin): ?>
                     <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#productoModal"
                             onclick="prepararProducto()"><i class="bi bi-plus-lg me-1"></i>Nuevo producto</button>
+                    <?php endif; ?>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                            <tr><th>Producto</th><th>Categoría</th><th>Existencia</th><th>Mínimo</th><th></th></tr>
+                            <tr><th>Producto</th><th>Categoría</th><th>Existencia</th><th>Mínimo</th><?php if ($esAdmin): ?><th></th><?php endif; ?></tr>
                         </thead>
                         <tbody>
                         <?php foreach ($productos as $producto): ?>
@@ -42,14 +44,14 @@
                                 <td><?= htmlspecialchars($producto['categoria'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><span class="badge <?= $bajo ? 'bg-danger' : 'bg-success' ?>"><?= htmlspecialchars($producto['stock'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($producto['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></span></td>
                                 <td><?= htmlspecialchars($producto['stock_minimo'], ENT_QUOTES, 'UTF-8') ?></td>
-                                <td class="text-end">
+                                <?php if ($esAdmin): ?><td class="text-end">
                                     <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#productoModal"
                                             data-producto="<?= htmlspecialchars(json_encode($producto, JSON_HEX_APOS | JSON_HEX_QUOT), ENT_QUOTES, 'UTF-8') ?>"
                                             onclick="prepararProducto(this)">Editar</button>
-                                </td>
+                                </td><?php endif; ?>
                             </tr>
                         <?php endforeach; ?>
-                        <?php if (!$productos): ?><tr><td colspan="5" class="text-center text-muted py-4">Aún no hay productos en el inventario.</td></tr><?php endif; ?>
+                        <?php if (!$productos): ?><tr><td colspan="<?= $esAdmin ? 5 : 4 ?>" class="text-center text-muted py-4">Aún no hay productos en el inventario.</td></tr><?php endif; ?>
                         </tbody>
                     </table>
                 </div>
@@ -87,6 +89,7 @@
     </div>
 </div>
 
+<?php if ($esAdmin): ?>
 <div class="modal fade" id="productoModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
         <form class="modal-content" action="index.php?action=guardar_producto" method="POST">
@@ -132,4 +135,5 @@ function prepararProducto(button) {
     document.getElementById('producto_stock_minimo').value = producto.stock_minimo;
 }
 </script>
+<?php endif; ?>
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

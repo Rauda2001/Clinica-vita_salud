@@ -24,7 +24,7 @@ class CitaController {
     }
 
     public function procesarCola() {
-        Security::checkRole(['Administrador', 'Enfermera']);
+        Security::checkRole(['Enfermera']);
         $citaModel = new Cita();
         
         $subAccion = $_POST['sub_accion'] ?? null;
@@ -44,7 +44,7 @@ class CitaController {
     }
 
     public function guardarTriaje() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera', 'Recepcion']);
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
             !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
             http_response_code(400);

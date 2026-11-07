@@ -29,7 +29,7 @@
                     <div class="col-md-3">Pulso: <?= htmlspecialchars($consulta['frecuencia_cardiaca'] ?: 'N/D', ENT_QUOTES, 'UTF-8') ?></div>
                     <div class="col-md-3">Respiración: <?= htmlspecialchars($consulta['frecuencia_respiratoria'] ?: 'N/D', ENT_QUOTES, 'UTF-8') ?></div>
                 </div>
-                <h6 class="fw-bold">Recetas</h6>
+                <h6 class="fw-bold">Receta</h6>
                 <?php if (!empty($recetas[$consulta['id']])): ?>
                     <ul><?php foreach ($recetas[$consulta['id']] as $receta): ?><li><?= nl2br(htmlspecialchars($receta, ENT_QUOTES, 'UTF-8')) ?></li><?php endforeach; ?></ul>
                 <?php else: ?><p class="text-muted">Sin recetas registradas.</p><?php endif; ?>

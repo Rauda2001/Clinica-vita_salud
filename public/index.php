@@ -86,6 +86,9 @@ try {
         case 'despachar_producto':
             (new InventarioController())->despachar();
             break;
+        case 'registrar_aplicaciones_paciente':
+            (new InventarioController())->registrarAplicacionesPaciente();
+            break;
         case 'reportes':
             (new ReporteController())->verDashboardReportes();
             break;

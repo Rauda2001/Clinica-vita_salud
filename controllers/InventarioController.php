@@ -53,28 +53,28 @@ class InventarioController {
         }
 
         $stmt = $db->prepare(
-            "SELECT oa.id, oa.cantidad, oa.indicaciones,
+            "SELECT oa.id, oa.cantidad, oa.indicaciones, oa.estado, oa.despachado_en,
                     i.nombre AS producto, i.unidad_medida,
                     CONCAT(u.nombre, ' ', u.apellido) AS medico
              FROM ordenes_aplicacion oa
              INNER JOIN inventario i ON i.id = oa.inventario_id
              INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
              INNER JOIN usuarios u ON u.id = hc.medico_id
-             WHERE hc.paciente_id = ? AND oa.estado = 'Pendiente'
+             WHERE hc.paciente_id = ?
              ORDER BY oa.creado_en, oa.id"
         );
         $stmt->execute([$pacienteId]);
         $ordenes = $stmt->fetchAll();
         if (!$ordenes) {
             http_response_code(404);
-            throw new RuntimeException('El paciente no tiene aplicaciones pendientes para imprimir.');
+            throw new RuntimeException('El paciente no tiene solicitudes de aplicación para imprimir.');
         }
 
         require __DIR__ . '/../views/enfermera/aplicaciones_imprimible.php';
     }
 
     public function guardarProducto() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Administrador']);
         $this->validarPost();
 
         $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
@@ -190,6 +190,87 @@ class InventarioController {
             ? $_POST['return_to']
             : 'inventario';
         header('Location: index.php?action=' . $destino . '&success=despacho_realizado');
+        exit();
+    }
+
+    public function registrarAplicacionesPaciente() {
+        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        $this->validarPost();
+
+        $pacienteInput = $_POST['paciente_id'] ?? null;
+        $pacienteId = is_string($pacienteInput) || is_int($pacienteInput)
+            ? filter_var($pacienteInput, FILTER_VALIDATE_INT)
+            : false;
+        if (!$pacienteId || $pacienteId < 1) {
+            throw new InvalidArgumentException('El paciente indicado no es válido.');
+        }
+
+        $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$usuarioId) {
+            throw new RuntimeException('No se pudo identificar al usuario que registra las aplicaciones.');
+        }
+
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $stmt = $db->prepare(
+                "SELECT oa.id, oa.inventario_id, oa.cantidad, i.stock, i.nombre
+                 FROM ordenes_aplicacion oa
+                 INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
+                 INNER JOIN inventario i ON i.id = oa.inventario_id
+                 WHERE hc.paciente_id = ? AND oa.estado = 'Pendiente'
+                 ORDER BY oa.inventario_id, oa.id
+                 FOR UPDATE"
+            );
+            $stmt->execute([$pacienteId]);
+            $ordenes = $stmt->fetchAll();
+            if (!$ordenes) {
+                throw new RuntimeException('El paciente ya no tiene aplicaciones pendientes.');
+            }
+
+            $cantidadesPorProducto = [];
+            $productos = [];
+            foreach ($ordenes as $orden) {
+                $productoId = (int)$orden['inventario_id'];
+                $cantidadesPorProducto[$productoId] = ($cantidadesPorProducto[$productoId] ?? 0) + (float)$orden['cantidad'];
+                $productos[$productoId] = $orden;
+            }
+
+            $descontar = $db->prepare(
+                "UPDATE inventario SET stock = stock - ?
+                 WHERE id = ? AND stock >= ?"
+            );
+            foreach ($cantidadesPorProducto as $productoId => $cantidadTotal) {
+                if ((float)$productos[$productoId]['stock'] < $cantidadTotal) {
+                    throw new RuntimeException('Stock insuficiente para aplicar ' . $productos[$productoId]['nombre'] . '.');
+                }
+                $descontar->execute([$cantidadTotal, $productoId, $cantidadTotal]);
+                if ($descontar->rowCount() !== 1) {
+                    throw new RuntimeException('No se pudo actualizar el stock de ' . $productos[$productoId]['nombre'] . '.');
+                }
+            }
+
+            $actualizar = $db->prepare(
+                "UPDATE ordenes_aplicacion
+                 SET estado = 'Despachado', despachado_por = ?, despachado_en = NOW()
+                 WHERE id = ? AND estado = 'Pendiente'"
+            );
+            foreach ($ordenes as $orden) {
+                $actualizar->execute([$usuarioId, $orden['id']]);
+                if ($actualizar->rowCount() !== 1) {
+                    throw new RuntimeException('Una de las aplicaciones ya fue registrada por otro usuario.');
+                }
+            }
+
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+
+        header('Location: index.php?action=pendientes_enfermeria&success=aplicaciones_paciente_registradas');
         exit();
     }
 

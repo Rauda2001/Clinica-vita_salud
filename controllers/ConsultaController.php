@@ -125,7 +125,6 @@ class ConsultaController {
                     "INSERT INTO ordenes_aplicacion (historial_id, inventario_id, cantidad, indicaciones)
                      VALUES (?, ?, ?, ?)"
                 );
-                $stmtReceta = $db->prepare("INSERT INTO recetas (historial_id, medicamento) VALUES (?, ?)");
                 foreach ($ordenes as $productoId => $cantidad) {
                     $validarProducto->execute([$productoId]);
                     $producto = $validarProducto->fetch();
@@ -138,11 +137,6 @@ class ConsultaController {
                         throw new RuntimeException('No hay existencias disponibles suficientes para ' . $producto['nombre'] . '.');
                     }
                     $stmtOrden->execute([$historialId, $productoId, $cantidad, $indicaciones ?: null]);
-                    $detalleReceta = $producto['nombre'] . ' — ' . $cantidad . ' unidad(es)';
-                    if ($indicaciones !== '') {
-                        $detalleReceta .= '. Indicaciones: ' . $indicaciones;
-                    }
-                    $stmtReceta->execute([$historialId, $detalleReceta]);
                 }
             }
 
@@ -210,11 +204,6 @@ class ConsultaController {
         if ($consultas) {
             $ids = array_column($consultas, 'id');
             $placeholders = implode(',', array_fill(0, count($ids), '?'));
-            $stmt = $db->prepare("SELECT historial_id, medicamento FROM recetas WHERE historial_id IN ($placeholders) ORDER BY id");
-            $stmt->execute($ids);
-            foreach ($stmt->fetchAll() as $receta) {
-                $recetas[$receta['historial_id']][] = $receta['medicamento'];
-            }
             $stmt = $db->prepare(
                 "SELECT oa.historial_id, i.nombre, oa.cantidad, i.unidad_medida,
                         oa.indicaciones, oa.estado
@@ -225,6 +214,13 @@ class ConsultaController {
             $stmt->execute($ids);
             foreach ($stmt->fetchAll() as $orden) {
                 $ordenes[$orden['historial_id']][] = $orden;
+            }
+            $stmt = $db->prepare("SELECT historial_id, medicamento FROM recetas WHERE historial_id IN ($placeholders) ORDER BY id");
+            $stmt->execute($ids);
+            foreach ($stmt->fetchAll() as $receta) {
+                if (!$this->esRecetaGeneradaParaAplicacion($receta['medicamento'], $ordenes[$receta['historial_id']] ?? [])) {
+                    $recetas[$receta['historial_id']][] = $receta['medicamento'];
+                }
             }
         }
 
@@ -266,9 +262,6 @@ class ConsultaController {
         $stmt = $db->prepare("SELECT * FROM signos_vitales WHERE cita_id = ?");
         $stmt->execute([$citaId]);
         $signos = $stmt->fetch();
-        $stmt = $db->prepare("SELECT medicamento FROM recetas WHERE historial_id = ? ORDER BY id");
-        $stmt->execute([$consulta['id']]);
-        $recetas = $stmt->fetchAll();
         $stmt = $db->prepare(
             "SELECT i.nombre, i.unidad_medida, oa.cantidad, oa.indicaciones, oa.estado
              FROM ordenes_aplicacion oa JOIN inventario i ON i.id = oa.inventario_id
@@ -276,7 +269,34 @@ class ConsultaController {
         );
         $stmt->execute([$consulta['id']]);
         $ordenes = $stmt->fetchAll();
+        $stmt = $db->prepare("SELECT medicamento FROM recetas WHERE historial_id = ? ORDER BY id");
+        $stmt->execute([$consulta['id']]);
+        $recetas = array_values(array_filter(
+            $stmt->fetchAll(),
+            function ($receta) use ($ordenes) {
+                return !$this->esRecetaGeneradaParaAplicacion($receta['medicamento'], $ordenes);
+            }
+        ));
         require __DIR__ . '/../views/admin/consulta_imprimible.php';
+    }
+
+    private function esRecetaGeneradaParaAplicacion($medicamento, $ordenes) {
+        foreach ($ordenes as $orden) {
+            $patron = '/^' . preg_quote($orden['nombre'], '/') .
+                ' — ([0-9]+(?:\.[0-9]+)?) unidad\(es\)(?:\. Indicaciones: (.*))?$/us';
+            if (!preg_match($patron, $medicamento, $coincidencia) ||
+                (float)$coincidencia[1] !== (float)$orden['cantidad']) {
+                continue;
+            }
+
+            $indicacionesGeneradas = $coincidencia[2] ?? null;
+            $indicacionesOrden = $orden['indicaciones'] ?? null;
+            if ($indicacionesGeneradas === $indicacionesOrden) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private function rolesActuales() {

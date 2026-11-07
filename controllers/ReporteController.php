@@ -2,7 +2,7 @@
 
 class ReporteController {
     public function pacientesEstadisticas() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Administrador']);
         $db = Database::getConnection();
 
         $hoy = new DateTimeImmutable('today');

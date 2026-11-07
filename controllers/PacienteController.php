@@ -61,12 +61,12 @@ class PacienteController {
     }
 
     public function nuevoExpediente() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera', 'Recepcion']);
         require __DIR__ . '/../views/enfermera/nuevo_expediente.php';
     }
 
     public function triajeCola() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera', 'Recepcion']);
         $db = $this->getDB();
 
         $queryCitas = "SELECT c.id, p.expediente,
@@ -130,11 +130,27 @@ class PacienteController {
              ORDER BY oa.creado_en, oa.id"
         )->fetchAll(PDO::FETCH_ASSOC);
 
+        $aplicacionesRealizadas = $db->query(
+            "SELECT oa.id, oa.cantidad, oa.indicaciones, oa.despachado_en,
+                    i.nombre AS producto, i.unidad_medida,
+                    p.id AS paciente_id, p.nombres, p.apellidos, p.expediente,
+                    CONCAT(um.nombre, ' ', um.apellido) AS medico,
+                    CONCAT(ue.nombre, ' ', ue.apellido) AS enfermeria
+             FROM ordenes_aplicacion oa
+             INNER JOIN inventario i ON i.id = oa.inventario_id
+             INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
+             INNER JOIN pacientes p ON p.id = hc.paciente_id
+             INNER JOIN usuarios um ON um.id = hc.medico_id
+             LEFT JOIN usuarios ue ON ue.id = oa.despachado_por
+             WHERE oa.estado = 'Despachado'
+             ORDER BY oa.despachado_en DESC, oa.id DESC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
         require __DIR__ . '/../views/enfermera/pendientes.php';
     }
 
     public function buscarAjax() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera', 'Recepcion']);
         header('Content-Type: application/json; charset=utf-8');
 
         $query = trim($_GET['q'] ?? '');
@@ -162,7 +178,7 @@ class PacienteController {
     // CREAR NUEVO EXPEDIENTE
     // ---------------------------------------------------------------------
     public function guardar() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera', 'Recepcion']);
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
             !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
             http_response_code(400);
