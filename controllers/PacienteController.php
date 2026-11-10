@@ -216,27 +216,55 @@ class PacienteController {
             throw new InvalidArgumentException('Revise los campos obligatorios y sus formatos.');
         }
 
-        $expediente = 'VS-' . date('Y') . '-' . str_pad((string)random_int(1, 9999), 4, '0', STR_PAD_LEFT);
-        $stmt = $this->getDB()->prepare(
-            'INSERT INTO pacientes
-                (expediente, nombres, apellidos, fecha_nacimiento, sexo, dui, telefono, direccion,
-                 contacto_emergencia_nombre, contacto_emergencia_telefono)
-             VALUES
-                (:expediente, :nombres, :apellidos, :fecha_nac, :sexo, :dui, :telefono, :direccion,
-                 :contacto_nombre, :contacto_telefono)'
-        );
-        $stmt->execute([
-            ':expediente' => $expediente,
-            ':nombres' => $nombres,
-            ':apellidos' => $apellidos,
-            ':fecha_nac' => $fechaNac,
-            ':sexo' => $sexo,
-            ':dui' => $dui !== '' ? $dui : null,
-            ':telefono' => $telefono,
-            ':direccion' => $direccion !== '' ? $direccion : null,
-            ':contacto_nombre' => $contactoNombre !== '' ? $contactoNombre : null,
-            ':contacto_telefono' => $contactoTelefono !== '' ? $contactoTelefono : null,
-        ]);
+        $db = $this->getDB();
+        $lockName = 'vitasalud:expediente';
+        $lock = $db->prepare('SELECT GET_LOCK(?, 10)');
+        $lock->execute([$lockName]);
+        if ((int)$lock->fetchColumn() !== 1) {
+            throw new RuntimeException('No se pudo reservar el siguiente número de expediente. Intente de nuevo.');
+        }
+
+        try {
+            $db->beginTransaction();
+            $stmt = $db->query('SELECT expediente FROM pacientes');
+            $ultimoNumero = 0;
+            foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $expedienteExistente) {
+                if (preg_match('/([0-9]+)$/', $expedienteExistente, $coincidencia)) {
+                    $ultimoNumero = max($ultimoNumero, (int)$coincidencia[1]);
+                }
+            }
+
+            $expediente = 'VS-' . date('Y') . '-' . str_pad((string)($ultimoNumero + 1), 4, '0', STR_PAD_LEFT);
+            $stmt = $db->prepare(
+                'INSERT INTO pacientes
+                    (expediente, nombres, apellidos, fecha_nacimiento, sexo, dui, telefono, direccion,
+                     contacto_emergencia_nombre, contacto_emergencia_telefono)
+                 VALUES
+                    (:expediente, :nombres, :apellidos, :fecha_nac, :sexo, :dui, :telefono, :direccion,
+                     :contacto_nombre, :contacto_telefono)'
+            );
+            $stmt->execute([
+                ':expediente' => $expediente,
+                ':nombres' => $nombres,
+                ':apellidos' => $apellidos,
+                ':fecha_nac' => $fechaNac,
+                ':sexo' => $sexo,
+                ':dui' => $dui !== '' ? $dui : null,
+                ':telefono' => $telefono,
+                ':direccion' => $direccion !== '' ? $direccion : null,
+                ':contacto_nombre' => $contactoNombre !== '' ? $contactoNombre : null,
+                ':contacto_telefono' => $contactoTelefono !== '' ? $contactoTelefono : null,
+            ]);
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        } finally {
+            $releaseLock = $db->prepare('SELECT RELEASE_LOCK(?)');
+            $releaseLock->execute([$lockName]);
+        }
 
         header('Location: index.php?action=nuevo_expediente&success=paciente_registrado');
         exit();

@@ -34,12 +34,15 @@ Las operaciones que modifican inventario o finalizan una consulta usan token CSR
 ## Recuperación de administrador y contraseñas
 
 1. En una base ya instalada, ejecute también desde el final de [vitasalud_db.sql](../vitasalud_db.sql) el bloque que crea `configuracion_sistema` y su fila `administrador_inicial_creado`.
-2. Abra la aplicación desde este equipo mediante `http://localhost/vitasalud/public/`. En el login aparecerá **Crear administrador de recuperación (uso único)** mientras la función no se haya usado.
-3. Cree una cuenta nueva con contraseña de al menos 12 caracteres. La operación se guarda con hash seguro y el indicador se cierra en la misma transacción; no puede repetirse desde la aplicación.
-4. Inicie sesión con esa cuenta y abra **Usuarios y contraseñas** para establecer contraseñas nuevas para cualquiera de las cuentas. No se muestran ni se recuperan las contraseñas anteriores.
+2. Desde este equipo, abra `http://localhost/vitasalud/public/index.php?action=crear_administrador_inicial`. La opción ya no aparece en la pantalla de login.
+3. Cree una cuenta nueva con contraseña de al menos 8 caracteres. La operación se guarda con hash seguro y el indicador se cierra en la misma transacción; no puede repetirse desde la aplicación.
+4. Inicie sesión con esa cuenta y abra **Usuarios y contraseñas** para crear cuentas, actualizar nombres o establecer contraseñas nuevas. No se muestran ni se recuperan las contraseñas anteriores.
 5. El login valida contraseñas con `password_verify`; no hay contraseña universal temporal.
 
 La creación inicial se restringe a conexiones `localhost`/`127.0.0.1` y exige CSRF. No habilite la recuperación exponiéndola directamente a la red pública.
+Desde **Usuarios y contraseñas**, las cuentas se pueden desactivar o reactivar sin borrar su historial. No se permite desactivar la cuenta propia ni al último administrador activo.
+Las contraseñas nuevas deben tener al menos 8 caracteres. El esquema actualizado y la instrucción para bases ya instaladas están en [vitasalud_db.sql](../vitasalud_db.sql). Ejecute únicamente la instrucción de actualización comentada allí; no reimporte el volcado completo sobre una base existente. La contraseña se guarda como hash y la longitud mínima se valida en la aplicación antes de almacenarla.
+Al registrar un paciente, el sistema asigna el siguiente número consecutivo al mayor sufijo numérico encontrado entre los expedientes existentes, incluyendo expedientes agregados manualmente.
 
 ## 5. Comprobación manual
 

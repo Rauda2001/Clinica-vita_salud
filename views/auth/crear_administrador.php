@@ -34,17 +34,13 @@
                     <div class="form-text">De 3 a 50 caracteres: letras, números, punto, guion o guion bajo.</div>
                 </div>
                 <div class="mb-3">
-                    <label class="form-label" for="correo">Correo (opcional)</label>
-                    <input class="form-control" type="email" id="correo" name="correo" maxlength="100">
-                </div>
-                <div class="mb-3">
                     <label class="form-label" for="password">Contraseña nueva</label>
-                    <input class="form-control" type="password" id="password" name="password" minlength="12" autocomplete="new-password" required>
-                    <div class="form-text">Usa al menos 12 caracteres.</div>
+                    <input class="form-control" type="password" id="password" name="password" minlength="8" autocomplete="new-password" required>
+                    <div class="form-text">Usa al menos 8 caracteres.</div>
                 </div>
                 <div class="mb-4">
                     <label class="form-label" for="password_confirm">Confirmar contraseña</label>
-                    <input class="form-control" type="password" id="password_confirm" name="password_confirm" minlength="12" autocomplete="new-password" required>
+                    <input class="form-control" type="password" id="password_confirm" name="password_confirm" minlength="8" autocomplete="new-password" required>
                 </div>
                 <div class="d-flex justify-content-between">
                     <a class="btn btn-outline-secondary" href="index.php?action=login">Cancelar</a>

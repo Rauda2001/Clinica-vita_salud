@@ -69,16 +69,6 @@ class AuthController {
             exit();
         }
 
-        $puedeCrearAdministrador = false;
-        $requiereActualizarEsquema = false;
-        if (Security::isLocalRequest()) {
-            try {
-                $puedeCrearAdministrador = $this->puedeCrearAdministradorInicial();
-            } catch (PDOException $e) {
-                error_log('VitaSalud recovery status failure: ' . $e->getMessage());
-                $requiereActualizarEsquema = true;
-            }
-        }
         $csrfToken = Security::generateCSRFToken();
         require_once __DIR__ . '/../views/auth/login.php';
     }
@@ -99,19 +89,14 @@ class AuthController {
         $apellido = trim($_POST['apellido'] ?? '');
         $password = $_POST['password'] ?? '';
         $passwordConfirm = $_POST['password_confirm'] ?? '';
-        $correo = trim($_POST['correo'] ?? '');
-
         if (!preg_match('/^[a-zA-Z0-9._-]{3,50}$/', $username)) {
             throw new InvalidArgumentException('El usuario debe tener entre 3 y 50 caracteres: letras, números, punto, guion o guion bajo.');
         }
         if ($nombre === '' || strlen($nombre) > 100 || $apellido === '' || strlen($apellido) > 100) {
             throw new InvalidArgumentException('Nombre y apellido son obligatorios.');
         }
-        if (strlen($password) < 12 || $password !== $passwordConfirm) {
-            throw new InvalidArgumentException('La contraseña debe tener al menos 12 caracteres y ambas entradas deben coincidir.');
-        }
-        if ($correo !== '' && (!filter_var($correo, FILTER_VALIDATE_EMAIL) || strlen($correo) > 100)) {
-            throw new InvalidArgumentException('El correo electrónico no es válido.');
+        if (strlen($password) < 8 || $password !== $passwordConfirm) {
+            throw new InvalidArgumentException('La contraseña debe tener al menos 8 caracteres y ambas entradas deben coincidir.');
         }
 
         $db = $this->getDB();
@@ -127,8 +112,8 @@ class AuthController {
             }
 
             $stmt = $db->prepare(
-                "INSERT INTO usuarios (username, password, nombre, apellido, correo, rol_id, activo)
-                 VALUES (?, ?, ?, ?, ?, 1, 1)"
+                "INSERT INTO usuarios (username, password, nombre, apellido, rol_id, activo)
+                 VALUES (?, ?, ?, ?, 1, 1)"
             );
             $stmtExiste = $db->prepare("SELECT id FROM usuarios WHERE LOWER(username) = LOWER(?)");
             $stmtExiste->execute([$username]);
@@ -140,7 +125,6 @@ class AuthController {
                 password_hash($password, PASSWORD_DEFAULT),
                 $nombre,
                 $apellido,
-                $correo !== '' ? $correo : null,
             ]);
 
             $stmt = $db->prepare(

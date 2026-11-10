@@ -98,8 +98,17 @@ try {
         case 'usuarios':
             (new UsuarioController())->index();
             break;
+        case 'crear_usuario':
+            (new UsuarioController())->crear();
+            break;
+        case 'actualizar_nombre_usuario':
+            (new UsuarioController())->actualizarNombre();
+            break;
         case 'cambiar_password_usuario':
             (new UsuarioController())->cambiarPassword();
+            break;
+        case 'cambiar_estado_usuario':
+            (new UsuarioController())->cambiarEstado();
             break;
         default:
             http_response_code(404);
