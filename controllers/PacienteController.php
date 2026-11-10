@@ -120,6 +120,7 @@ class PacienteController {
             "SELECT oa.id, oa.cantidad, oa.indicaciones, oa.creado_en,
                     i.nombre AS producto, i.unidad_medida,
                     p.id AS paciente_id, p.nombres, p.apellidos, p.expediente,
+                    hc.id AS historial_id, hc.fecha_consulta,
                     CONCAT(u.nombre, ' ', u.apellido) AS medico
              FROM ordenes_aplicacion oa
              INNER JOIN inventario i ON i.id = oa.inventario_id
@@ -134,6 +135,7 @@ class PacienteController {
             "SELECT oa.id, oa.cantidad, oa.indicaciones, oa.despachado_en,
                     i.nombre AS producto, i.unidad_medida,
                     p.id AS paciente_id, p.nombres, p.apellidos, p.expediente,
+                    hc.id AS historial_id, hc.fecha_consulta,
                     CONCAT(um.nombre, ' ', um.apellido) AS medico,
                     CONCAT(ue.nombre, ' ', ue.apellido) AS enfermeria
              FROM ordenes_aplicacion oa

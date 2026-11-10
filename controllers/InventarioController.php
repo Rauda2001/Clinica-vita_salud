@@ -38,6 +38,13 @@ class InventarioController {
         if (!$pacienteId || $pacienteId < 1) {
             throw new InvalidArgumentException('El paciente indicado no es válido.');
         }
+        $historialIdInput = $_GET['historial_id'] ?? null;
+        $historialId = is_string($historialIdInput) || is_int($historialIdInput)
+            ? filter_var($historialIdInput, FILTER_VALIDATE_INT)
+            : false;
+        if (!$historialId || $historialId < 1) {
+            throw new InvalidArgumentException('La consulta indicada no es válida.');
+        }
 
         $db = $this->db();
         $stmt = $db->prepare(
@@ -55,15 +62,16 @@ class InventarioController {
         $stmt = $db->prepare(
             "SELECT oa.id, oa.cantidad, oa.indicaciones, oa.estado, oa.despachado_en,
                     i.nombre AS producto, i.unidad_medida,
-                    CONCAT(u.nombre, ' ', u.apellido) AS medico
+                    CONCAT(u.nombre, ' ', u.apellido) AS medico,
+                    hc.fecha_consulta
              FROM ordenes_aplicacion oa
              INNER JOIN inventario i ON i.id = oa.inventario_id
              INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
              INNER JOIN usuarios u ON u.id = hc.medico_id
-             WHERE hc.paciente_id = ?
+             WHERE hc.paciente_id = ? AND hc.id = ?
              ORDER BY oa.creado_en, oa.id"
         );
-        $stmt->execute([$pacienteId]);
+        $stmt->execute([$pacienteId, $historialId]);
         $ordenes = $stmt->fetchAll();
         if (!$ordenes) {
             http_response_code(404);

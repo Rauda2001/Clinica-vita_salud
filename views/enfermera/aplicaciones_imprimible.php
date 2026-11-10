@@ -47,7 +47,8 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
         <div class="ticket-meta">Emitido: <?= htmlspecialchars(date('d/m/Y H:i'), ENT_QUOTES, 'UTF-8') ?></div>
         <div class="patient">
             <strong>Paciente:</strong> <?= htmlspecialchars($nombrePaciente, ENT_QUOTES, 'UTF-8') ?><br>
-            <strong>Expediente:</strong> <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?>
+            <strong>Expediente:</strong> <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?><br>
+            <strong>Consulta:</strong> <?= htmlspecialchars(date('d/m/Y H:i', strtotime($ordenes[0]['fecha_consulta'])), ENT_QUOTES, 'UTF-8') ?>
         </div>
 
         <h2>Medicamentos e insumos indicados</h2>
