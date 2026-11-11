@@ -1,13 +1,38 @@
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <?php $csrfToken = Security::generateCSRFToken(); ?>
+<?php
+$seccionesInventario = ['menu', 'producto', 'inventario', 'entrada'];
+$seccionInventario = $_GET['seccion'] ?? 'menu';
+if (!is_string($seccionInventario) || !in_array($seccionInventario, $seccionesInventario, true)) {
+    $seccionInventario = 'menu';
+}
+if (!$esAdmin && in_array($seccionInventario, ['producto', 'entrada'], true)) {
+    $seccionInventario = 'menu';
+}
+$titulosInventario = [
+    'menu' => 'Inventario y farmacia',
+    'producto' => 'Crear nuevo producto',
+    'inventario' => 'Revisar inventario',
+    'entrada' => 'Registrar ingreso de productos'
+];
+?>
 
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
-            <h2 class="mb-1"><i class="bi bi-capsule text-primary me-2"></i>Inventario y farmacia</h2>
-            <p class="text-muted mb-0">Control de existencias y órdenes médicas pendientes.</p>
+            <h2 class="mb-1"><i class="bi bi-capsule text-primary me-2"></i><?= htmlspecialchars($titulosInventario[$seccionInventario], ENT_QUOTES, 'UTF-8') ?></h2>
+            <p class="text-muted mb-0">
+                <?= $seccionInventario === 'menu'
+                    ? 'Seleccione el apartado que desea utilizar.'
+                    : 'Control de existencias y órdenes médicas pendientes.' ?>
+            </p>
         </div>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        <div class="d-flex gap-2">
+            <?php if ($seccionInventario !== 'menu'): ?>
+                <a href="index.php?action=inventario" class="btn btn-outline-primary"><i class="bi bi-grid me-1"></i>Menú de farmacia</a>
+            <?php endif; ?>
+            <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        </div>
     </div>
 
     <?php if (isset($_GET['success'])): ?>
@@ -27,21 +52,104 @@
         <div class="alert alert-danger"><?= htmlspecialchars($_GET['error'], ENT_QUOTES, 'UTF-8') ?></div>
     <?php endif; ?>
 
+    <?php if ($seccionInventario === 'menu'): ?>
+        <div class="row g-4">
+            <?php if ($esAdmin): ?>
+            <div class="col-md-6 col-xl-4">
+                <a href="index.php?action=inventario&seccion=producto" class="card h-100 shadow-sm text-decoration-none text-dark">
+                    <div class="card-body p-4">
+                        <div class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
+                            <i class="bi bi-plus-lg fs-4"></i>
+                        </div>
+                        <h5 class="card-title">Crear nuevo producto</h5>
+                        <p class="card-text text-muted mb-0">Registre un medicamento o insumo. Se creará con existencia inicial en cero.</p>
+                    </div>
+                    <div class="card-footer bg-white border-0 text-primary fw-semibold">Abrir apartado <i class="bi bi-arrow-right"></i></div>
+                </a>
+            </div>
+            <?php endif; ?>
+            <div class="col-md-6 col-xl-4">
+                <a href="index.php?action=inventario&seccion=inventario" class="card h-100 shadow-sm text-decoration-none text-dark">
+                    <div class="card-body p-4">
+                        <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
+                            <i class="bi bi-clipboard2-data fs-4"></i>
+                        </div>
+                        <h5 class="card-title">Revisar inventario</h5>
+                        <p class="card-text text-muted mb-0">Consulte las existencias, niveles mínimos, ingresos recientes y órdenes pendientes.</p>
+                    </div>
+                    <div class="card-footer bg-white border-0 text-success fw-semibold">Abrir apartado <i class="bi bi-arrow-right"></i></div>
+                </a>
+            </div>
+            <?php if ($esAdmin): ?>
+            <div class="col-md-6 col-xl-4">
+                <a href="index.php?action=inventario&seccion=entrada" class="card h-100 shadow-sm text-decoration-none text-dark <?= !$productos ? 'pe-none opacity-50' : '' ?>">
+                    <div class="card-body p-4">
+                        <div class="rounded-circle bg-info-subtle text-info d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
+                            <i class="bi bi-box-arrow-in-down fs-4"></i>
+                        </div>
+                        <h5 class="card-title">Crear ingreso de productos</h5>
+                        <p class="card-text text-muted mb-0">Registre factura, proveedor, comentario y productos recibidos en una sola operación.</p>
+                    </div>
+                    <div class="card-footer bg-white border-0 text-info fw-semibold">
+                        <?= $productos ? 'Abrir apartado' : 'Primero debe crear un producto' ?> <i class="bi bi-arrow-right"></i>
+                    </div>
+                </a>
+            </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($seccionInventario === 'producto'): ?>
+        <div class="card shadow-sm">
+            <div class="card-header"><strong>Datos del producto</strong></div>
+            <form action="index.php?action=guardar_producto" method="POST">
+                <div class="card-body">
+                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label" for="producto_nombre">Nombre del producto</label>
+                            <input class="form-control" name="nombre" id="producto_nombre" maxlength="150" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="producto_categoria">Categoría</label>
+                            <select class="form-select" name="categoria" id="producto_categoria" required>
+                                <option>Medicamento</option><option>Suero</option><option>Insumo</option>
+                            </select>
+                        </div>
+                        <div class="col-12">
+                            <label class="form-label" for="producto_descripcion">Descripción <span class="text-muted">(opcional)</span></label>
+                            <textarea class="form-control" name="descripcion" id="producto_descripcion" rows="2"></textarea>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="producto_unidad">Unidad de medida</label>
+                            <input class="form-control" name="unidad_medida" id="producto_unidad" value="unidad" maxlength="40" required>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="producto_stock">Existencia inicial</label>
+                            <input class="form-control bg-light" type="number" id="producto_stock" value="0" readonly>
+                            <small class="form-text">El producto se crea con stock en cero.</small>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label" for="producto_stock_minimo">Aviso de stock bajo</label>
+                            <input class="form-control" type="number" name="stock_minimo" id="producto_stock_minimo" min="0" step="0.01" value="5" required>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer d-flex justify-content-end gap-2">
+                    <a href="index.php?action=inventario" class="btn btn-outline-secondary">Cancelar</a>
+                    <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Guardar producto</button>
+                </div>
+            </form>
+        </div>
+    <?php endif; ?>
+
+    <?php if ($seccionInventario === 'inventario'): ?>
     <div class="row g-4">
         <div class="col-xl-7">
             <div class="card shadow-sm">
                 <div class="card-header d-flex justify-content-between align-items-center">
                     <strong>Stock de medicamentos e insumos</strong>
-                    <?php if ($esAdmin): ?>
-                    <div class="d-flex flex-wrap gap-2">
-                        <button class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#productoModal"
-                                onclick="prepararProducto()"><i class="bi bi-plus-lg me-1"></i>Nuevo producto</button>
-                        <button class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#entradaModal"
-                                <?= !$productos ? 'disabled' : '' ?>>
-                            <i class="bi bi-box-arrow-in-down me-1"></i>Registrar entrada
-                        </button>
-                    </div>
-                    <?php endif; ?>
+                    <span class="badge text-bg-light"><?= count($productos) ?> productos</span>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
@@ -147,20 +255,104 @@
             </div>
         </div>
     </div>
+    <?php endif; ?>
 </div>
 
-<?php if ($esAdmin): ?>
-<div class="modal fade" id="entradaModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <form class="modal-content" id="formEntradaInventario" action="index.php?action=registrar_entrada_inventario" method="POST">
-            <div class="modal-header">
+<?php if ($esAdmin && $seccionInventario === 'entrada'): ?>
+<div class="container-fluid pb-4">
+    <?php
+    $cantidadIngresos = count($idsEntradas);
+    $posicionIngreso = $indiceEntradaSeleccionada === null ? $cantidadIngresos : $indiceEntradaSeleccionada;
+    $primerIngreso = $cantidadIngresos > 0 ? $idsEntradas[0] : null;
+    $ultimoIngreso = $cantidadIngresos > 0 ? $idsEntradas[$cantidadIngresos - 1] : null;
+    $ingresoAnterior = $posicionIngreso > 0 ? $idsEntradas[$posicionIngreso - 1] : null;
+    $ingresoSiguiente = $posicionIngreso < $cantidadIngresos - 1 ? $idsEntradas[$posicionIngreso + 1] : null;
+    $urlIngreso = function ($id) {
+        return 'index.php?action=inventario&seccion=entrada&entrada_id=' . (int)$id;
+    };
+    ?>
+    <div class="card border-primary shadow-sm mb-3">
+        <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
+            <div class="btn-group" role="group" aria-label="Navegar entre ingresos">
+                <a class="btn btn-outline-primary <?= $primerIngreso === null || $indiceEntradaSeleccionada === 0 ? 'disabled' : '' ?>"
+                   href="<?= $primerIngreso !== null && $indiceEntradaSeleccionada !== 0 ? htmlspecialchars($urlIngreso($primerIngreso), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Primer ingreso" title="Primer ingreso"><i class="bi bi-skip-backward-fill"></i></a>
+                <a class="btn btn-outline-primary <?= $ingresoAnterior === null ? 'disabled' : '' ?>"
+                   href="<?= $ingresoAnterior !== null ? htmlspecialchars($urlIngreso($ingresoAnterior), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Ingreso anterior" title="Ingreso anterior"><i class="bi bi-caret-left-fill"></i></a>
+                <a class="btn btn-outline-primary <?= $ingresoSiguiente === null ? 'disabled' : '' ?>"
+                   href="<?= $ingresoSiguiente !== null ? htmlspecialchars($urlIngreso($ingresoSiguiente), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Ingreso siguiente" title="Ingreso siguiente"><i class="bi bi-caret-right-fill"></i></a>
+                <a class="btn btn-outline-primary <?= $ultimoIngreso === null || $indiceEntradaSeleccionada === $cantidadIngresos - 1 ? 'disabled' : '' ?>"
+                   href="<?= $ultimoIngreso !== null && $indiceEntradaSeleccionada !== $cantidadIngresos - 1 ? htmlspecialchars($urlIngreso($ultimoIngreso), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Último ingreso" title="Último ingreso"><i class="bi bi-skip-forward-fill"></i></a>
+            </div>
+            <a class="btn btn-primary" href="index.php?action=inventario&amp;seccion=entrada">
+                <i class="bi bi-plus-lg me-1"></i>Crear nuevo ingreso
+            </a>
+            <span class="small text-muted ms-auto">
+                <?php if ($indiceEntradaSeleccionada !== null): ?>
+                    Ingreso #<?= (int)$entradaSeleccionada['id'] ?>
+                <?php else: ?>
+                    Nuevo ingreso #<?= (int)$proximoNumeroIngreso ?>
+                <?php endif; ?>
+            </span>
+        </div>
+    </div>
+
+    <?php if (isset($_GET['success']) && $_GET['success'] === 'entrada_registrada'): ?>
+        <div class="alert alert-success">
+            <i class="bi bi-check-circle me-1"></i>Ingreso registrado correctamente; las existencias fueron actualizadas.
+        </div>
+    <?php endif; ?>
+    <?php if ($entradaSeleccionada): ?>
+        <div class="card shadow-sm">
+            <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <div>
-                    <h5 class="modal-title mb-1"><i class="bi bi-box-arrow-in-down text-primary me-2"></i>Registrar entrada de suministros</h5>
+                    <h5 class="mb-1">Ingreso de productos #<?= (int)$entradaSeleccionada['id'] ?></h5>
+                    <span class="text-muted">Factura <?= htmlspecialchars($entradaSeleccionada['numero_factura'], ENT_QUOTES, 'UTF-8') ?></span>
+                </div>
+                <a class="btn btn-outline-primary" href="index.php?action=imprimir_entrada_inventario&amp;id=<?= (int)$entradaSeleccionada['id'] ?>" target="_blank" rel="noopener">
+                    <i class="bi bi-file-earmark-pdf me-1"></i>Ver / PDF
+                </a>
+            </div>
+            <div class="card-body">
+                <div class="row g-3 mb-4">
+                    <div class="col-md-3"><strong class="d-block text-muted small">PROVEEDOR</strong><?= htmlspecialchars($entradaSeleccionada['proveedor'], ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="col-md-3"><strong class="d-block text-muted small">FECHA</strong><?= htmlspecialchars(date('d/m/Y H:i', strtotime($entradaSeleccionada['created_at'])), ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="col-md-3"><strong class="d-block text-muted small">REGISTRADO POR</strong><?= htmlspecialchars($entradaSeleccionada['registrado_por'] ?: 'Usuario no disponible', ENT_QUOTES, 'UTF-8') ?></div>
+                    <div class="col-md-3"><strong class="d-block text-muted small">COMENTARIO</strong><?= htmlspecialchars($entradaSeleccionada['comentario'] ?: 'Sin comentarios', ENT_QUOTES, 'UTF-8') ?></div>
+                </div>
+                <?php if ($productosEntradaSeleccionada): ?>
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle mb-0">
+                            <thead class="table-light"><tr><th>#</th><th>Producto recibido</th><th>Cantidad</th></tr></thead>
+                            <tbody>
+                            <?php foreach ($productosEntradaSeleccionada as $indice => $productoEntrada): ?>
+                                <tr>
+                                    <td><?= $indice + 1 ?></td>
+                                    <td><?= htmlspecialchars($productoEntrada['producto_nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><?= htmlspecialchars($productoEntrada['cantidad'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($productoEntrada['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php else: ?>
+                    <div class="alert alert-warning mb-0">Este ingreso no tiene productos registrados.</div>
+                <?php endif; ?>
+            </div>
+        </div>
+    <?php else: ?>
+    <div class="card shadow-sm">
+        <form id="formEntradaInventario" action="index.php?action=registrar_entrada_inventario" method="POST">
+            <div class="card-header">
+                <div>
+                    <h5 class="mb-1"><i class="bi bi-box-arrow-in-down text-primary me-2"></i>Registrar entrada de suministros</h5>
                     <small class="text-muted">Registre la compra y actualice las existencias en un solo paso.</small>
                 </div>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
             </div>
-            <div class="modal-body">
+            <div class="card-body">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="row g-3 mb-4">
                     <div class="col-md-6">
@@ -180,77 +372,45 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div>
                         <h6 class="mb-0">Productos recibidos</h6>
-                        <small class="text-muted">Si agrega el mismo producto más de una vez, las cantidades se sumarán.</small>
+                        <small class="text-muted">Busque y agregue cada producto del inventario; luego indique la cantidad recibida.</small>
                     </div>
+                </div>
+                <div class="border rounded p-3 mb-3 bg-light">
+                    <label class="form-label fw-semibold" for="buscarProductoEntrada">Buscar en inventario</label>
+                    <input class="form-control" id="buscarProductoEntrada" type="search"
+                           placeholder="Escriba parte del nombre del producto" autocomplete="off">
+                    <small class="form-text">Seleccione un resultado para agregarlo. Se muestra su existencia actual.</small>
+                    <div class="list-group mt-2 overflow-auto" id="resultadosProductosEntrada"
+                         role="listbox" style="max-height: 260px;" hidden></div>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-bordered align-middle mb-0">
-                        <thead class="table-light"><tr><th>Buscar producto</th><th style="width: 200px;">Cantidad recibida</th><th style="width: 60px;"></th></tr></thead>
-                        <tbody id="productosEntrada"></tbody>
+                        <thead class="table-light"><tr><th>Producto</th><th style="width: 200px;">Cantidad recibida</th><th style="width: 60px;"></th></tr></thead>
+                        <tbody id="productosEntrada">
+                            <tr id="productosEntradaVacia"><td colspan="3" class="text-center text-muted py-3">Aún no ha agregado productos.</td></tr>
+                        </tbody>
                     </table>
                 </div>
             </div>
-            <div class="modal-footer justify-content-between">
+            <div class="card-footer d-flex flex-wrap justify-content-between align-items-center gap-2">
                 <span class="small text-muted"><i class="bi bi-shield-check me-1"></i>El registro y el aumento de stock se guardan juntos.</span>
                 <div>
-                    <button class="btn btn-outline-secondary" type="button" data-bs-dismiss="modal">Cancelar</button>
+                    <a href="index.php?action=inventario" class="btn btn-outline-secondary">Cancelar</a>
                     <button class="btn btn-primary" type="submit"><i class="bi bi-check2-circle me-1"></i>Guardar entrada</button>
                 </div>
             </div>
         </form>
     </div>
+    <?php endif; ?>
 </div>
-<template id="entradaProductoTemplate">
-    <tr>
-        <td>
-            <input class="form-control buscarProductoEntrada" type="search"
-                   placeholder="Escriba el nombre del producto" aria-label="Buscar producto por nombre"
-                   autocomplete="off">
-            <input type="hidden" name="producto_id[]" value="">
-            <div class="list-group sugerenciasProductoEntrada mt-1" role="listbox" hidden></div>
-        </td>
-        <td><input class="form-control cantidadProductoEntrada" type="number" name="cantidad[]" min="0.01" max="99999999.99" step="0.01" placeholder="0.00"></td>
-        <td class="text-center"><button class="btn btn-sm btn-outline-danger quitarProductoEntrada" type="button" aria-label="Quitar producto" disabled><i class="bi bi-trash"></i></button></td>
-    </tr>
-</template>
-<div class="modal fade" id="productoModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog">
-        <form class="modal-content" action="index.php?action=guardar_producto" method="POST">
-            <div class="modal-header"><h5 class="modal-title">Producto de inventario</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
-            <div class="modal-body">
-                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                <label class="form-label">Nombre</label><input class="form-control mb-3" name="nombre" id="producto_nombre" maxlength="150" required>
-                <label class="form-label">Descripción</label><textarea class="form-control mb-3" name="descripcion" id="producto_descripcion" rows="2"></textarea>
-                <div class="row">
-                    <div class="col-md-6 mb-3"><label class="form-label">Categoría</label>
-                        <select class="form-select" name="categoria" id="producto_categoria" required>
-                            <option>Medicamento</option><option>Suero</option><option>Insumo</option>
-                        </select>
-                    </div>
-                    <div class="col-md-6 mb-3"><label class="form-label">Unidad</label><input class="form-control" name="unidad_medida" id="producto_unidad" value="unidad" maxlength="40" required></div>
-                </div>
-                <div class="row">
-                    <div class="col-6"><label class="form-label" for="producto_stock">Stock actual</label><input class="form-control bg-light" type="number" id="producto_stock" value="0" readonly aria-describedby="ayuda_stock_producto"></div>
-                    <div class="col-6"><label class="form-label">Aviso de stock bajo</label><input class="form-control" type="number" name="stock_minimo" id="producto_stock_minimo" min="0" step="0.01" value="5" required></div>
-                </div>
-                <small class="text-muted d-block mt-2" id="ayuda_stock_producto">El producto se crea con stock en cero. Las existencias solo cambian al registrar entradas o despachos.</small>
-            </div>
-            <div class="modal-footer"><button class="btn btn-secondary" type="button" data-bs-dismiss="modal">Cancelar</button><button class="btn btn-primary" type="submit">Guardar</button></div>
-        </form>
-    </div>
-</div>
-<script>
-function prepararProducto(button) {
-    const form = document.querySelector('#productoModal form');
-    form.reset();
-    document.getElementById('producto_unidad').value = 'unidad';
-    document.getElementById('producto_stock').value = '0';
-    document.getElementById('producto_stock_minimo').value = '5';
-}
+<?php endif; ?>
 
+<?php if ($esAdmin && $seccionInventario === 'entrada' && !$entradaSeleccionada): ?>
+<script>
 const productosEntrada = document.getElementById('productosEntrada');
-const plantillaProductoEntrada = document.getElementById('entradaProductoTemplate');
-let consecutivoSugerenciaProducto = 0;
+const buscarProductoEntrada = document.getElementById('buscarProductoEntrada');
+const resultadosProductosEntrada = document.getElementById('resultadosProductosEntrada');
+const formEntradaInventario = document.getElementById('formEntradaInventario');
 const catalogoProductosEntrada = <?= json_encode(array_map(function ($producto) {
     return [
         'id' => (int)$producto['id'],
@@ -262,163 +422,159 @@ const catalogoProductosEntrada = <?= json_encode(array_map(function ($producto) 
 function normalizarNombreProducto(nombre) {
     return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 }
-function mostrarSugerenciasProducto(buscador) {
-    const contenedor = buscador.closest('td').querySelector('.sugerenciasProductoEntrada');
-    const busqueda = normalizarNombreProducto(buscador.value.trim());
-    contenedor.replaceChildren();
-    buscador.removeAttribute('aria-activedescendant');
-    contenedor.dataset.activeIndex = '-1';
-
+function mostrarResultadosProductosEntrada() {
+    const busqueda = normalizarNombreProducto(buscarProductoEntrada.value.trim());
+    resultadosProductosEntrada.replaceChildren();
+    resultadosProductosEntrada.dataset.activeIndex = '-1';
     if (!busqueda) {
-        contenedor.hidden = true;
+        resultadosProductosEntrada.hidden = true;
         return;
     }
 
-    const coincidencias = catalogoProductosEntrada
-        .filter(function (producto) {
-            return normalizarNombreProducto(producto.nombre).includes(busqueda);
-        })
-        .slice(0, 8);
-
+    const coincidencias = catalogoProductosEntrada.filter(function (producto) {
+        return normalizarNombreProducto(producto.nombre).includes(busqueda);
+    });
     if (coincidencias.length === 0) {
         const vacio = document.createElement('div');
         vacio.className = 'list-group-item small text-muted';
-        vacio.textContent = 'No se encontraron productos con ese nombre.';
-        contenedor.appendChild(vacio);
-    } else {
-        coincidencias.forEach(function (producto) {
-            const opcion = document.createElement('button');
-            opcion.type = 'button';
-            opcion.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center';
-            opcion.setAttribute('role', 'option');
-            opcion.setAttribute('aria-selected', 'false');
-            opcion.id = 'producto-sugerencia-' + (++consecutivoSugerenciaProducto);
-            opcion.dataset.productoId = producto.id;
-
-            const nombre = document.createElement('span');
-            nombre.textContent = producto.nombre;
-            const unidad = document.createElement('small');
-            unidad.className = 'text-muted ms-2 text-nowrap';
-            unidad.textContent = 'Existencia: ' + producto.stock + ' ' + producto.unidad;
-
-            opcion.append(nombre, unidad);
-            contenedor.appendChild(opcion);
-        });
-    }
-
-    contenedor.hidden = false;
-}
-function seleccionarProductoEntrada(opcionProducto) {
-    const celda = opcionProducto.closest('td');
-    const buscador = celda.querySelector('.buscarProductoEntrada');
-    const fila = buscador.closest('tr');
-    const idProducto = fila.querySelector('input[type="hidden"]');
-    const cantidad = fila.querySelector('.cantidadProductoEntrada');
-    const botonQuitar = fila.querySelector('.quitarProductoEntrada');
-    const contenedor = celda.querySelector('.sugerenciasProductoEntrada');
-
-    buscador.value = opcionProducto.querySelector('span').textContent;
-    buscador.required = true;
-    buscador.setCustomValidity('');
-    buscador.removeAttribute('aria-activedescendant');
-    idProducto.name = 'producto_id[]';
-    idProducto.value = opcionProducto.dataset.productoId;
-    cantidad.name = 'cantidad[]';
-    cantidad.required = true;
-    botonQuitar.disabled = false;
-    contenedor.hidden = true;
-    contenedor.replaceChildren();
-    asegurarLineaVaciaEntrada();
-}
-function agregarProductoEntrada() {
-    productosEntrada.appendChild(plantillaProductoEntrada.content.cloneNode(true));
-}
-function asegurarLineaVaciaEntrada() {
-    const tieneLineaVacia = Array.from(productosEntrada.querySelectorAll('.buscarProductoEntrada'))
-        .some(function (buscador) {
-            return buscador.closest('tr').querySelector('input[type="hidden"]').value === '';
-        });
-    const productosSeleccionados = Array.from(productosEntrada.querySelectorAll('input[name="producto_id[]"]'))
-        .filter(function (producto) { return producto.value !== ''; }).length;
-    if (!tieneLineaVacia && productosSeleccionados < 50) agregarProductoEntrada();
-}
-productosEntrada.addEventListener('input', function (event) {
-    const buscador = event.target.closest('.buscarProductoEntrada');
-    if (!buscador) return;
-
-    const fila = buscador.closest('tr');
-    const idProducto = fila.querySelector('input[type="hidden"]');
-    const cantidad = fila.querySelector('.cantidadProductoEntrada');
-    const botonQuitar = fila.querySelector('.quitarProductoEntrada');
-    idProducto.value = '';
-    cantidad.value = '';
-    cantidad.required = false;
-    buscador.required = false;
-    botonQuitar.disabled = true;
-    mostrarSugerenciasProducto(buscador);
-    buscador.setCustomValidity(buscador.value !== '' ? 'Seleccione un producto de las coincidencias.' : '');
-});
-productosEntrada.addEventListener('keydown', function (event) {
-    const buscador = event.target.closest('.buscarProductoEntrada');
-    if (!buscador) return;
-
-    const contenedor = buscador.closest('td').querySelector('.sugerenciasProductoEntrada');
-    const opciones = Array.from(contenedor.querySelectorAll('button[role="option"]'));
-    if (event.key === 'Escape' && !contenedor.hidden) {
-        event.preventDefault();
-        contenedor.hidden = true;
-        buscador.removeAttribute('aria-activedescendant');
+        vacio.textContent = 'No se encontraron coincidencias. Revise el nombre o registre el producto primero.';
+        resultadosProductosEntrada.appendChild(vacio);
+        resultadosProductosEntrada.hidden = false;
         return;
     }
-    if (contenedor.hidden || opciones.length === 0) return;
 
+    coincidencias.forEach(function (producto) {
+        const opcion = document.createElement('div');
+        opcion.className = 'list-group-item d-flex justify-content-between align-items-center gap-3 productoEntradaCoincidencia';
+        opcion.setAttribute('role', 'option');
+        opcion.dataset.productoId = String(producto.id);
+
+        const detalle = document.createElement('span');
+        detalle.className = 'me-auto';
+        const nombre = document.createElement('strong');
+        nombre.textContent = producto.nombre;
+        const existencia = document.createElement('small');
+        existencia.className = 'd-block text-muted';
+        existencia.textContent = 'Existencia actual: ' + producto.stock + ' ' + producto.unidad;
+        detalle.append(nombre, existencia);
+
+        const agregar = document.createElement('button');
+        agregar.type = 'button';
+        agregar.className = 'btn btn-sm btn-primary';
+        agregar.innerHTML = '<i class="bi bi-plus-lg me-1"></i>Agregar';
+        opcion.append(detalle, agregar);
+        resultadosProductosEntrada.appendChild(opcion);
+    });
+    resultadosProductosEntrada.hidden = false;
+}
+function agregarProductoSeleccionado(productoId) {
+    const producto = catalogoProductosEntrada.find(function (item) {
+        return String(item.id) === String(productoId);
+    });
+    if (!producto) {
+        throw new Error('El producto seleccionado no está disponible en el inventario cargado.');
+    }
+    const productoExistente = Array.from(productosEntrada.querySelectorAll('input[name$="[id]"]'))
+        .find(function (input) { return input.value === String(producto.id); });
+    if (productoExistente) {
+        const cantidadExistente = productoExistente.closest('tr').querySelector('.cantidadProductoEntrada');
+        cantidadExistente.focus();
+        cantidadExistente.select();
+        return;
+    }
+    if (productosEntrada.querySelectorAll('input[name$="[id]"]').length >= 50) {
+        alert('Puede agregar hasta 50 productos por entrada.');
+        return;
+    }
+
+    const filaVacia = document.getElementById('productosEntradaVacia');
+    if (filaVacia) filaVacia.remove();
+    const fila = document.createElement('tr');
+    const celdaProducto = document.createElement('td');
+    const nombreProducto = document.createElement('strong');
+    nombreProducto.textContent = producto.nombre;
+    const existenciaProducto = document.createElement('small');
+    existenciaProducto.className = 'd-block text-muted';
+    existenciaProducto.textContent = 'Existencia actual: ' + producto.stock + ' ' + producto.unidad;
+    const idProducto = document.createElement('input');
+    idProducto.type = 'hidden';
+    idProducto.name = 'productos[' + producto.id + '][id]';
+    idProducto.value = String(producto.id);
+    celdaProducto.append(nombreProducto, existenciaProducto, idProducto);
+
+    const celdaCantidad = document.createElement('td');
+    const cantidad = document.createElement('input');
+    cantidad.className = 'form-control cantidadProductoEntrada';
+    cantidad.type = 'number';
+    cantidad.name = 'productos[' + producto.id + '][cantidad]';
+    cantidad.min = '0.01';
+    cantidad.max = '99999999.99';
+    cantidad.step = '0.01';
+    cantidad.placeholder = '0.00';
+    cantidad.required = true;
+    cantidad.setAttribute('aria-label', 'Cantidad recibida de ' + producto.nombre);
+    celdaCantidad.appendChild(cantidad);
+
+    const celdaAccion = document.createElement('td');
+    celdaAccion.className = 'text-center';
+    const quitar = document.createElement('button');
+    quitar.type = 'button';
+    quitar.className = 'btn btn-sm btn-outline-danger quitarProductoEntrada';
+    quitar.setAttribute('aria-label', 'Quitar ' + producto.nombre);
+    quitar.innerHTML = '<i class="bi bi-trash"></i>';
+    celdaAccion.appendChild(quitar);
+    fila.append(celdaProducto, celdaCantidad, celdaAccion);
+    productosEntrada.appendChild(fila);
+    cantidad.focus();
+    cantidad.select();
+}
+buscarProductoEntrada.addEventListener('input', mostrarResultadosProductosEntrada);
+buscarProductoEntrada.addEventListener('keydown', function (event) {
+    const opciones = Array.from(resultadosProductosEntrada.querySelectorAll('.productoEntradaCoincidencia'));
+    if (resultadosProductosEntrada.hidden || opciones.length === 0) return;
     if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
-        const desplazamiento = event.key === 'ArrowDown' ? 1 : -1;
-        const indiceActual = Number(contenedor.dataset.activeIndex || -1);
-        const siguienteIndice = indiceActual < 0
-            ? (desplazamiento > 0 ? 0 : opciones.length - 1)
-            : (indiceActual + desplazamiento + opciones.length) % opciones.length;
-
+        const paso = event.key === 'ArrowDown' ? 1 : -1;
+        const actual = Number(resultadosProductosEntrada.dataset.activeIndex || -1);
+        const siguiente = actual < 0
+            ? (paso > 0 ? 0 : opciones.length - 1)
+            : (actual + paso + opciones.length) % opciones.length;
         opciones.forEach(function (opcion, indice) {
-            const activa = indice === siguienteIndice;
-            opcion.classList.toggle('active', activa);
-            opcion.setAttribute('aria-selected', activa ? 'true' : 'false');
+            opcion.classList.toggle('active', indice === siguiente);
         });
-        contenedor.dataset.activeIndex = String(siguienteIndice);
-        buscador.setAttribute('aria-activedescendant', opciones[siguienteIndice].id);
-        opciones[siguienteIndice].scrollIntoView({ block: 'nearest' });
-        return;
-    }
-    if (event.key === 'Enter') {
-        const indiceActivo = Number(contenedor.dataset.activeIndex || -1);
-        const opcion = opciones[indiceActivo >= 0 ? indiceActivo : 0];
+        resultadosProductosEntrada.dataset.activeIndex = String(siguiente);
+        opciones[siguiente].scrollIntoView({ block: 'nearest' });
+    } else if (event.key === 'Enter') {
         event.preventDefault();
-        event.stopPropagation();
-        seleccionarProductoEntrada(opcion);
+        const indice = Number(resultadosProductosEntrada.dataset.activeIndex || -1);
+        const opcion = opciones[indice >= 0 ? indice : 0];
+        agregarProductoSeleccionado(opcion.dataset.productoId);
+    } else if (event.key === 'Escape') {
+        resultadosProductosEntrada.hidden = true;
     }
+});
+resultadosProductosEntrada.addEventListener('click', function (event) {
+    const opcion = event.target.closest('.productoEntradaCoincidencia');
+    if (!opcion) return;
+    agregarProductoSeleccionado(opcion.dataset.productoId);
 });
 productosEntrada.addEventListener('click', function (event) {
-    const opcionProducto = event.target.closest('.sugerenciasProductoEntrada button');
-    if (opcionProducto) {
-        seleccionarProductoEntrada(opcionProducto);
-        return;
-    }
-
-    const botonQuitar = event.target.closest('.quitarProductoEntrada');
-    if (botonQuitar && !botonQuitar.disabled) {
-        botonQuitar.closest('tr').remove();
-        asegurarLineaVaciaEntrada();
+    const quitar = event.target.closest('.quitarProductoEntrada');
+    if (!quitar) return;
+    quitar.closest('tr').remove();
+    if (productosEntrada.querySelectorAll('input[name$="[id]"]').length === 0) {
+        const filaVacia = document.createElement('tr');
+        filaVacia.id = 'productosEntradaVacia';
+        filaVacia.innerHTML = '<td colspan="3" class="text-center text-muted py-3">Aún no ha agregado productos.</td>';
+        productosEntrada.appendChild(filaVacia);
     }
 });
-document.getElementById('entradaModal').addEventListener('show.bs.modal', function () {
-    if (productosEntrada.children.length === 0) agregarProductoEntrada();
-});
-document.getElementById('formEntradaInventario').addEventListener('submit', function () {
-    Array.from(productosEntrada.querySelectorAll('.buscarProductoEntrada')).forEach(function (buscador) {
-        const fila = buscador.closest('tr');
-        if (fila.querySelector('input[type="hidden"]').value === '') fila.remove();
-    });
+formEntradaInventario.addEventListener('submit', function (event) {
+    if (productosEntrada.querySelectorAll('input[name$="[id]"]').length === 0) {
+        event.preventDefault();
+        alert('Busque y agregue al menos un producto antes de guardar la entrada.');
+        buscarProductoEntrada.focus();
+    }
 });
 </script>
 <?php endif; ?>

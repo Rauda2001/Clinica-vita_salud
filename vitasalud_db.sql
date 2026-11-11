@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 10-11-2026 a las 18:53:46
+-- Tiempo de generación: 11-11-2026 a las 19:30:57
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.0.30
 
@@ -79,24 +79,6 @@ INSERT INTO `citas` (`id`, `paciente_id`, `medico_id`, `fecha`, `hora`, `estado`
 -- --------------------------------------------------------
 
 --
--- Estructura de tabla para la tabla `configuracion_sistema`
---
-
-CREATE TABLE `configuracion_sistema` (
-  `clave` varchar(80) NOT NULL,
-  `valor` varchar(255) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
---
--- Volcado de datos para la tabla `configuracion_sistema`
---
-
-INSERT INTO `configuracion_sistema` (`clave`, `valor`) VALUES
-('administrador_inicial_creado', '0');
-
--- --------------------------------------------------------
-
---
 -- Estructura de tabla para la tabla `consultas`
 --
 
@@ -111,6 +93,58 @@ CREATE TABLE `consultas` (
   `estado` enum('en_proceso','finalizada') DEFAULT 'finalizada',
   `fecha_consulta` datetime DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `detalle_entradas_inventario`
+--
+
+CREATE TABLE `detalle_entradas_inventario` (
+  `id` int(11) NOT NULL,
+  `entrada_id` int(11) NOT NULL,
+  `inventario_id` int(11) NOT NULL,
+  `producto_nombre` varchar(150) NOT NULL,
+  `unidad_medida` varchar(50) NOT NULL,
+  `cantidad` decimal(10,2) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `detalle_entradas_inventario`
+--
+
+INSERT INTO `detalle_entradas_inventario` (`id`, `entrada_id`, `inventario_id`, `producto_nombre`, `unidad_medida`, `cantidad`) VALUES
+(1, 1, 2, 'Solución Hartmann 1000ml', 'bolsas', 1.00),
+(2, 2, 13, 'Hibuprofeno 500 mk', 'unidad', 10.00),
+(3, 2, 14, 'jeringa 3 ml', 'unidad', 10.00),
+(4, 2, 15, 'jeringa 5 ml', 'unidad', 10.00),
+(5, 3, 12, 'Descartable', 'unidad', 10.00),
+(6, 4, 13, 'Hibuprofeno 500 mk', 'unidad', 5.00);
+
+-- --------------------------------------------------------
+
+--
+-- Estructura de tabla para la tabla `entradas_inventario`
+--
+
+CREATE TABLE `entradas_inventario` (
+  `id` int(11) NOT NULL,
+  `numero_factura` varchar(100) NOT NULL,
+  `proveedor` varchar(150) NOT NULL,
+  `comentario` text DEFAULT NULL,
+  `registrado_por` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+--
+-- Volcado de datos para la tabla `entradas_inventario`
+--
+
+INSERT INTO `entradas_inventario` (`id`, `numero_factura`, `proveedor`, `comentario`, `registrado_por`, `created_at`) VALUES
+(1, '0001', 'Farmacia San Nicolas', NULL, 1, '2026-11-11 17:08:51'),
+(2, '0001', 'Farmacia San Nicolas', NULL, 1, '2026-11-11 17:17:58'),
+(3, '0002', 'Farmacia San Nicolas', NULL, 1, '2026-11-11 17:27:46'),
+(4, '0003', 'Farmacia San Nicolas', NULL, 1, '2026-11-11 17:29:29');
 
 -- --------------------------------------------------------
 
@@ -187,7 +221,7 @@ CREATE TABLE `ingresos` (
 CREATE TABLE `inventario` (
   `id` int(11) NOT NULL,
   `nombre` varchar(150) NOT NULL,
-  `stock` int(11) NOT NULL DEFAULT 0,
+  `stock` decimal(10,2) NOT NULL DEFAULT 0.00,
   `unidad_medida` varchar(50) DEFAULT 'unidades',
   `descripcion` text DEFAULT NULL,
   `categoria` varchar(80) NOT NULL DEFAULT 'Medicamento',
@@ -202,18 +236,21 @@ CREATE TABLE `inventario` (
 --
 
 INSERT INTO `inventario` (`id`, `nombre`, `stock`, `unidad_medida`, `descripcion`, `categoria`, `stock_minimo`, `activo`, `created_at`, `updated_at`) VALUES
-(1, 'Suero Fisiológico 0.9% 500ml', 46, 'frascos', 'Solución salina normal para hidratación e infusión intravenosa', 'Solución', 10.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:32:45'),
-(2, 'Solución Hartmann 1000ml', 29, 'bolsas', 'Solución polielectrolítica para reposición de hidroelectrólitos', 'Solución', 5.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:08:18'),
-(3, 'Dextrosa 5% en Agua 500ml', 25, 'frascos', 'Solución glucosada para aporte calórico e hidratación', 'Solución', 5.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(4, 'Paracetamol 500mg', 100, 'tabletas', 'Analgésico y antipirético para administración oral', 'Medicamento', 20.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(5, 'Ibuprofeno 400mg', 75, 'tabletas', 'Antiinflamatorio no esteroideo (AINE)', 'Medicamento', 15.00, 1, '2026-11-06 16:59:30', '2026-11-07 14:28:02'),
-(6, 'Diclofenaco 75mg/3ml', 39, 'ampollas', 'Solución inyectable para aplicación intramuscular/intravenosa', 'Medicamento', 10.00, 1, '2026-11-06 16:59:30', '2026-11-07 14:28:02'),
-(7, 'Ceftriaxona 1g', 30, 'frascos', 'Antibiótico inyectable para aplicación endovenosa', 'Medicamento', 5.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(8, 'Metoclopramida 10mg/2ml', 35, 'ampollas', 'Antiemético inyectable para náuseas y vómitos', 'Medicamento', 8.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(9, 'Ranitidina 50mg/2ml', 40, 'ampollas', 'Protector gástrico inyectable', 'Medicamento', 10.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(10, 'Catéter IV N° 20 (Abocath)', 55, 'unidades', 'Insumo para canalización de vía venosa periférica', 'Insumo', 15.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:32:45'),
-(11, 'Equipo de Venoclisis con Normogotero', 50, 'unidades', 'Equipo de infusión para paso de sueros y soluciones', 'Insumo', 10.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
-(12, 'Descartable', 3, 'unidad', 'Insumo la aplicacion de sueros intravenoso', 'Insumo', 5.00, 1, '2026-11-07 14:03:18', '2026-11-10 16:32:45');
+(1, 'Suero Fisiológico 0.9% 500ml', 46.00, 'frascos', 'Solución salina normal para hidratación e infusión intravenosa', 'Solución', 10.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:32:45'),
+(2, 'Solución Hartmann 1000ml', 30.00, 'bolsas', 'Solución polielectrolítica para reposición de hidroelectrólitos', 'Solución', 5.00, 1, '2026-11-06 16:59:30', '2026-11-11 17:08:51'),
+(3, 'Dextrosa 5% en Agua 500ml', 25.00, 'frascos', 'Solución glucosada para aporte calórico e hidratación', 'Solución', 5.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(4, 'Paracetamol 500mg', 100.00, 'tabletas', 'Analgésico y antipirético para administración oral', 'Medicamento', 20.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(5, 'Ibuprofeno 400mg', 75.00, 'tabletas', 'Antiinflamatorio no esteroideo (AINE)', 'Medicamento', 15.00, 1, '2026-11-06 16:59:30', '2026-11-07 14:28:02'),
+(6, 'Diclofenaco 75mg/3ml', 39.00, 'ampollas', 'Solución inyectable para aplicación intramuscular/intravenosa', 'Medicamento', 10.00, 1, '2026-11-06 16:59:30', '2026-11-07 14:28:02'),
+(7, 'Ceftriaxona 1g', 30.00, 'frascos', 'Antibiótico inyectable para aplicación endovenosa', 'Medicamento', 5.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(8, 'Metoclopramida 10mg/2ml', 35.00, 'ampollas', 'Antiemético inyectable para náuseas y vómitos', 'Medicamento', 8.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(9, 'Ranitidina 50mg/2ml', 40.00, 'ampollas', 'Protector gástrico inyectable', 'Medicamento', 10.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(10, 'Catéter IV N° 20 (Abocath)', 55.00, 'unidades', 'Insumo para canalización de vía venosa periférica', 'Insumo', 15.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:32:45'),
+(11, 'Equipo de Venoclisis con Normogotero', 50.00, 'unidades', 'Equipo de infusión para paso de sueros y soluciones', 'Insumo', 10.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
+(12, 'Descartable', 13.00, 'unidad', 'Insumo la aplicacion de sueros intravenoso', 'Insumo', 5.00, 1, '2026-11-07 14:03:18', '2026-11-11 17:27:46'),
+(13, 'Hibuprofeno 500 mk', 15.00, 'unidad', 'Medicamento para el dolor', 'Medicamento', 5.00, 1, '2026-11-11 17:09:49', '2026-11-11 17:29:29'),
+(14, 'jeringa 3 ml', 10.00, 'unidad', 'Aplicacion de medicamentos', 'Insumo', 5.00, 1, '2026-11-11 17:10:19', '2026-11-11 17:17:58'),
+(15, 'jeringa 5 ml', 10.00, 'unidad', 'para aplicar medicamentos', 'Insumo', 5.00, 1, '2026-11-11 17:13:07', '2026-11-11 17:17:58');
 
 -- --------------------------------------------------------
 
@@ -253,7 +290,7 @@ CREATE TABLE `ordenes_aplicacion` (
   `creado_en` timestamp NOT NULL DEFAULT current_timestamp(),
   `despachado_por` int(11) DEFAULT NULL,
   `despachado_en` datetime DEFAULT NULL
-) ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Volcado de datos para la tabla `ordenes_aplicacion`
@@ -300,6 +337,7 @@ CREATE TABLE `pacientes` (
 --
 
 INSERT INTO `pacientes` (`id`, `expediente`, `nombres`, `apellidos`, `fecha_nacimiento`, `sexo`, `dui`, `direccion`, `telefono`, `contacto_emergencia_nombre`, `contacto_emergencia_telefono`, `created_at`) VALUES
+(0, 'VS-2026-0004', 'Maria Fernanda', 'Rivera Lopez', '2000-01-01', 'Femenino', NULL, 'Costa Azul', '2457-0364', NULL, NULL, '2026-11-10 18:41:41'),
 (1, 'VS-2026-0001', 'carlos Daniel', 'Rauda Gonzalez', '2001-04-15', 'Masculino', '06202372-1', 'Canton Metalio El Peñon', '72724182', 'Papa', '7766-9512', '2026-08-03 22:58:46'),
 (9, 'VS-2026-0002', 'sarai Elizabeth', 'Menjivar Juarez', '2001-04-15', 'Femenino', '062023722-', 'metalio', '72724182', 'Papa', '7766-9512', '2026-08-04 23:38:12'),
 (12, 'VS-2026-0003', 'Maria Mercedes', 'Estrada Garcia', '2001-04-15', 'Femenino', '06202372-5', 'metalio', '2453-9721', 'juan', '7766-9512', '2026-08-04 23:39:29');
@@ -397,6 +435,14 @@ INSERT INTO `signos_vitales` (`id`, `cita_id`, `peso_kg`, `estatura_cm`, `temper
 (5, 6, NULL, 162, NULL, NULL, NULL, NULL, NULL, '2026-11-07 14:01:15'),
 (6, 7, 55.00, 160, 35.0, '120/80', 80, 18, NULL, '2026-11-07 14:24:36'),
 (7, 8, 70.00, 180, 35.0, '120/80', NULL, NULL, NULL, '2026-11-10 16:02:19'),
+(8, 10, 70.00, 180, 35.0, '120/80', 80, 18, NULL, '2026-11-10 16:28:35'),
+(1, 1, 55.00, 150, 35.0, '120/80', 80, 16, NULL, '2026-08-06 17:41:11'),
+(2, 2, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-06 16:48:42'),
+(3, 3, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-06 16:48:57'),
+(4, 5, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-06 19:08:56'),
+(5, 6, NULL, 162, NULL, NULL, NULL, NULL, NULL, '2026-11-07 14:01:15'),
+(6, 7, 55.00, 160, 35.0, '120/80', 80, 18, NULL, '2026-11-07 14:24:36'),
+(7, 8, 70.00, 180, 35.0, '120/80', NULL, NULL, NULL, '2026-11-10 16:02:19'),
 (8, 10, 70.00, 180, 35.0, '120/80', 80, 18, NULL, '2026-11-10 16:28:35');
 
 -- --------------------------------------------------------
@@ -424,6 +470,10 @@ INSERT INTO `usuarios` (`id`, `username`, `password`, `nombre`, `apellido`, `rol
 (1, 'admin', '$2y$10$8/g3Mw1mwPES45td8ISaV.SZvWceuQcnwB4soEVbbwzZwOecA7X7q', 'Administrador General', '', 1, 1, '2026-06-17 05:13:14'),
 (2, 'enfermera', '$2y$10$Tl9y8Sx1o2z/AjfMc8WITeq.iV5kF9iSH/Qj5TXRfH4.RKzlamZu6', 'Soraya', 'Gómez', 2, 1, '2026-06-17 04:34:59'),
 (3, 'medico1', '$2y$10$yWYjImr.oY/NDf7.JsYbGuthNDD997EnGr1iIzXkNnac43af7HimW', 'Juan', 'Flores', 3, 1, '2026-06-17 04:34:59'),
+(4, 'medico2', '$2y$10$6wsE/YZcpxTg5OE1qDCiLu9y/geCNBPvR4PGkIDKhmllKw8aZAgBK', 'Rebeca', 'Peña', 3, 1, '2026-06-17 04:34:59'),
+(1, 'admin', '$2y$10$8/g3Mw1mwPES45td8ISaV.SZvWceuQcnwB4soEVbbwzZwOecA7X7q', 'Administrador General', '', 1, 1, '2026-06-17 05:13:14'),
+(2, 'enfermera', '$2y$10$Tl9y8Sx1o2z/AjfMc8WITeq.iV5kF9iSH/Qj5TXRfH4.RKzlamZu6', 'Soraya', 'Gómez', 2, 1, '2026-06-17 04:34:59'),
+(3, 'medico1', '$2y$10$yWYjImr.oY/NDf7.JsYbGuthNDD997EnGr1iIzXkNnac43af7HimW', 'Juan', 'Flores', 3, 1, '2026-06-17 04:34:59'),
 (4, 'medico2', '$2y$10$6wsE/YZcpxTg5OE1qDCiLu9y/geCNBPvR4PGkIDKhmllKw8aZAgBK', 'Rebeca', 'Peña', 3, 1, '2026-06-17 04:34:59');
 
 --
@@ -447,16 +497,26 @@ ALTER TABLE `citas`
   ADD KEY `fecha` (`fecha`);
 
 --
--- Indices de la tabla `configuracion_sistema`
---
-ALTER TABLE `configuracion_sistema`
-  ADD PRIMARY KEY (`clave`);
-
---
 -- Indices de la tabla `consultas`
 --
 ALTER TABLE `consultas`
   ADD PRIMARY KEY (`id`);
+
+--
+-- Indices de la tabla `detalle_entradas_inventario`
+--
+ALTER TABLE `detalle_entradas_inventario`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_detalle_entradas_entrada` (`entrada_id`),
+  ADD KEY `idx_detalle_entradas_inventario` (`inventario_id`);
+
+--
+-- Indices de la tabla `entradas_inventario`
+--
+ALTER TABLE `entradas_inventario`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_entradas_inventario_fecha` (`created_at`),
+  ADD KEY `idx_entradas_inventario_registrado_por` (`registrado_por`);
 
 --
 -- Indices de la tabla `especialidades`
@@ -539,21 +599,6 @@ ALTER TABLE `roles`
   ADD UNIQUE KEY `nombre` (`nombre`);
 
 --
--- Indices de la tabla `signos_vitales`
---
-ALTER TABLE `signos_vitales`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `cita_id` (`cita_id`);
-
---
--- Indices de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`),
-  ADD KEY `rol_id` (`rol_id`);
-
---
 -- AUTO_INCREMENT de las tablas volcadas
 --
 
@@ -564,190 +609,30 @@ ALTER TABLE `black_especialidades`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
--- AUTO_INCREMENT de la tabla `citas`
+-- AUTO_INCREMENT de la tabla `detalle_entradas_inventario`
 --
-ALTER TABLE `citas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=12;
+ALTER TABLE `detalle_entradas_inventario`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
--- AUTO_INCREMENT de la tabla `consultas`
+-- AUTO_INCREMENT de la tabla `entradas_inventario`
 --
-ALTER TABLE `consultas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `especialidades`
---
-ALTER TABLE `especialidades`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
-
---
--- AUTO_INCREMENT de la tabla `historial_clinico`
---
-ALTER TABLE `historial_clinico`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
-
---
--- AUTO_INCREMENT de la tabla `ingresos`
---
-ALTER TABLE `ingresos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+ALTER TABLE `entradas_inventario`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT de la tabla `inventario`
 --
 ALTER TABLE `inventario`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
-
---
--- AUTO_INCREMENT de la tabla `medicos`
---
-ALTER TABLE `medicos`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
-
---
--- AUTO_INCREMENT de la tabla `ordenes_aplicacion`
---
-ALTER TABLE `ordenes_aplicacion`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `pacientes`
---
-ALTER TABLE `pacientes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
-
---
--- AUTO_INCREMENT de la tabla `recetas`
---
-ALTER TABLE `recetas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
-
---
--- AUTO_INCREMENT de la tabla `receta_indicaciones`
---
-ALTER TABLE `receta_indicaciones`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
 --
 ALTER TABLE `roles`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
-
---
--- AUTO_INCREMENT de la tabla `signos_vitales`
---
-ALTER TABLE `signos_vitales`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
-
---
--- AUTO_INCREMENT de la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
-
---
--- Restricciones para tablas volcadas
---
-
---
--- Filtros para la tabla `citas`
---
-ALTER TABLE `citas`
-  ADD CONSTRAINT `citas_ibfk_1` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `citas_ibfk_2` FOREIGN KEY (`medico_id`) REFERENCES `medicos` (`id`);
-
---
--- Filtros para la tabla `historial_clinico`
---
-ALTER TABLE `historial_clinico`
-  ADD CONSTRAINT `historial_clinico_ibfk_1` FOREIGN KEY (`paciente_id`) REFERENCES `pacientes` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `historial_clinico_ibfk_2` FOREIGN KEY (`medico_id`) REFERENCES `usuarios` (`id`),
-  ADD CONSTRAINT `historial_clinico_ibfk_3` FOREIGN KEY (`cita_id`) REFERENCES `citas` (`id`) ON DELETE CASCADE;
-
---
--- Filtros para la tabla `ingresos`
---
-ALTER TABLE `ingresos`
-  ADD CONSTRAINT `ingresos_ibfk_1` FOREIGN KEY (`cita_id`) REFERENCES `citas` (`id`);
-
---
--- Filtros para la tabla `medicos`
---
-ALTER TABLE `medicos`
-  ADD CONSTRAINT `medicos_ibfk_1` FOREIGN KEY (`usuario_id`) REFERENCES `usuarios` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `medicos_ibfk_2` FOREIGN KEY (`especialidad_id`) REFERENCES `black_especialidades` (`id`);
-
---
--- Filtros para la tabla `ordenes_aplicacion`
---
-ALTER TABLE `ordenes_aplicacion`
-  ADD CONSTRAINT `fk_ordenes_despachado_por` FOREIGN KEY (`despachado_por`) REFERENCES `usuarios` (`id`) ON DELETE SET NULL,
-  ADD CONSTRAINT `fk_ordenes_historial` FOREIGN KEY (`historial_id`) REFERENCES `historial_clinico` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `fk_ordenes_inventario` FOREIGN KEY (`inventario_id`) REFERENCES `inventario` (`id`);
-
---
--- Filtros para la tabla `recetas`
---
-ALTER TABLE `recetas`
-  ADD CONSTRAINT `recetas_ibfk_1` FOREIGN KEY (`historial_id`) REFERENCES `historial_clinico` (`id`) ON DELETE CASCADE;
-
---
--- Filtros para la tabla `signos_vitales`
---
-ALTER TABLE `signos_vitales`
-  ADD CONSTRAINT `signos_vitales_ibfk_1` FOREIGN KEY (`cita_id`) REFERENCES `citas` (`id`) ON DELETE CASCADE;
-
---
--- Filtros para la tabla `usuarios`
---
-ALTER TABLE `usuarios`
-  ADD CONSTRAINT `usuarios_ibfk_1` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`);
 COMMIT;
-
--- Estructura para registrar compras y entradas de suministros a farmacia.
--- En bases ya instaladas, ejecute únicamente este bloque desde phpMyAdmin;
--- no reimporte todo el volcado sobre datos existentes.
-ALTER TABLE `inventario`
-  MODIFY `stock` decimal(10,2) NOT NULL DEFAULT 0.00;
-
-CREATE TABLE IF NOT EXISTS `entradas_inventario` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `numero_factura` varchar(100) NOT NULL,
-  `proveedor` varchar(150) NOT NULL,
-  `comentario` text DEFAULT NULL,
-  `registrado_por` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_entradas_inventario_fecha` (`created_at`),
-  KEY `idx_entradas_inventario_registrado_por` (`registrado_por`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
-
-CREATE TABLE IF NOT EXISTS `detalle_entradas_inventario` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `entrada_id` int(11) NOT NULL,
-  `inventario_id` int(11) NOT NULL,
-  `producto_nombre` varchar(150) NOT NULL,
-  `unidad_medida` varchar(50) NOT NULL,
-  `cantidad` decimal(10,2) NOT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_detalle_entradas_entrada` (`entrada_id`),
-  KEY `idx_detalle_entradas_inventario` (`inventario_id`),
-  CONSTRAINT `fk_detalle_entradas_cabecera`
-    FOREIGN KEY (`entrada_id`) REFERENCES `entradas_inventario` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_detalle_entradas_producto`
-    FOREIGN KEY (`inventario_id`) REFERENCES `inventario` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;
-
--- Actualización opcional para bases ya instaladas que todavía tienen correo en usuarios.
--- Ejecutar únicamente esta instrucción desde phpMyAdmin; no reimportar todo este volcado
--- sobre una base existente.
--- ALTER TABLE `usuarios` DROP INDEX `correo`, DROP COLUMN `correo`;
-
--- Las contraseñas se almacenan como hashes; la longitud mínima de 8 caracteres
--- se valida en la aplicación antes de guardar cada contraseña nueva.

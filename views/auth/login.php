@@ -4,10 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso al Sistema - VitaSalud Metalío</title>
-    <!-- Bootstrap 5 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
-    
     <style>
         body {
             background: linear-gradient(135deg, #0b3c5d 0%, #1d2731 100%);
@@ -30,7 +28,7 @@
         .brand-header {
             background-color: #f8f9fa;
             border-bottom: 1px solid #e9ecef;
-            padding: 30px 20px 20px 20px;
+            padding: 30px 20px 20px;
         }
         .brand-icon {
             width: 60px;
@@ -41,7 +39,7 @@
             display: flex;
             align-items: center;
             justify-content: center;
-            margin: 0 auto 12px auto;
+            margin: 0 auto 12px;
             box-shadow: 0 4px 10px rgba(11, 60, 93, 0.3);
         }
         .form-control:focus {
@@ -61,18 +59,12 @@
     </style>
 </head>
 <body class="notranslate" translate="no">
-
 <div class="login-card">
-    <!-- CABECERA INSTITUCIONAL -->
     <div class="brand-header text-center">
-        <div class="brand-icon">
-            <i class="bi bi-heart-pulse-fill fs-2"></i>
-        </div>
+        <div class="brand-icon"><i class="bi bi-heart-pulse-fill fs-2"></i></div>
         <h4 class="fw-bold text-dark mb-1">VitaSalud</h4>
         <p class="text-muted small mb-0">Sistema de Gestión Médica - Metalío</p>
     </div>
-
-    <!-- CUERPO DEL FORMULARIO -->
     <div class="p-4">
         <?php if (isset($_GET['error'])): ?>
             <div class="alert alert-danger d-flex align-items-center py-2 px-3 small rounded-3 mb-3" role="alert">
@@ -80,12 +72,8 @@
                 <div>Usuario o contraseña incorrectos.</div>
             </div>
         <?php endif; ?>
-        <?php if (isset($_GET['admin_created'])): ?>
-            <div class="alert alert-success small">Administrador creado. Inicia sesión con el nuevo usuario y contraseña.</div>
-        <?php endif; ?>
         <form action="index.php?action=login" method="POST" autocomplete="off">
             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-            <!-- CAMPO USERNAME -->
             <div class="mb-3">
                 <label for="username" class="form-label fw-semibold small text-secondary">Nombre de Usuario</label>
                 <div class="input-group">
@@ -93,8 +81,6 @@
                     <input type="text" name="username" id="username" class="form-control border-start-0 bg-light" required autofocus>
                 </div>
             </div>
-
-            <!-- CAMPO CONTRASEÑA -->
             <div class="mb-4">
                 <label for="password" class="form-label fw-semibold small text-secondary">Contraseña</label>
                 <div class="input-group">
@@ -102,19 +88,14 @@
                     <input type="password" name="password" id="password" class="form-control border-start-0 bg-light" required>
                 </div>
             </div>
-
-            <!-- BOTÓN INGRESAR -->
             <button type="submit" class="btn btn-primary-custom w-100 fw-bold py-2 rounded-3 shadow-sm">
                 <i class="bi bi-box-arrow-in-right me-1"></i> Iniciar Sesión
             </button>
         </form>
     </div>
-    
-    <!-- PIE DE PÁGINA -->
     <div class="bg-light py-2 text-center border-top">
         <small class="text-muted" style="font-size: 0.75rem;">&copy; <?= date('Y') ?> VitaSalud Metalío - Todos los derechos reservados</small>
     </div>
 </div>
-
 </body>
 </html>

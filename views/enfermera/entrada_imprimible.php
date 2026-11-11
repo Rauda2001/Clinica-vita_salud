@@ -87,10 +87,9 @@
             </tbody>
         </table>
 
-        <h2>Comentario adicional</h2>
-        <div class="comment"><?= $entrada['comentario'] !== null && $entrada['comentario'] !== ''
-            ? nl2br(htmlspecialchars($entrada['comentario'], ENT_QUOTES, 'UTF-8'))
-            : 'Sin comentarios.' ?></div>
+        <?php if (trim((string)$entrada['comentario']) !== ''): ?>
+            <div class="comment"><?= nl2br(htmlspecialchars($entrada['comentario'], ENT_QUOTES, 'UTF-8')) ?></div>
+        <?php endif; ?>
     </main>
     <footer class="footer">Reporte generado desde el sistema VitaSalud.</footer>
 </body>

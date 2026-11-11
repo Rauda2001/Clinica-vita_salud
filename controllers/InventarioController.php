@@ -8,6 +8,8 @@ class InventarioController {
     public function index() {
         Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
         $db = $this->db();
+        $seccionSolicitada = $_GET['seccion'] ?? 'menu';
+        $vistaIngresos = is_string($seccionSolicitada) && $seccionSolicitada === 'entrada';
         $productos = $db->query(
             "SELECT id, nombre, descripcion, categoria, unidad_medida, stock, stock_minimo
              FROM inventario WHERE activo = 1 ORDER BY nombre"
@@ -50,6 +52,58 @@ class InventarioController {
             foreach ($detalle->fetchAll() as $productoEntrada) {
                 $indice = $indicesPorEntrada[(int)$productoEntrada['entrada_id']];
                 $entradas[$indice]['productos'][] = $productoEntrada;
+            }
+        }
+
+        $idsEntradas = [];
+        $entradaSeleccionada = null;
+        $productosEntradaSeleccionada = [];
+        $indiceEntradaSeleccionada = null;
+        $proximoNumeroIngreso = null;
+        if ($vistaIngresos) {
+            $idsEntradas = array_map(
+                'intval',
+                $db->query("SELECT id FROM entradas_inventario ORDER BY id")->fetchAll(PDO::FETCH_COLUMN)
+            );
+            $proximoNumeroIngreso = $db->query(
+                "SELECT AUTO_INCREMENT
+                 FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'entradas_inventario'"
+            )->fetchColumn();
+            if ($proximoNumeroIngreso === false || $proximoNumeroIngreso === null) {
+                throw new RuntimeException('No se pudo determinar el número del próximo ingreso.');
+            }
+            $entradaIdSolicitada = $_GET['entrada_id'] ?? null;
+            if ($entradaIdSolicitada !== null) {
+                $entradaId = is_string($entradaIdSolicitada) || is_int($entradaIdSolicitada)
+                    ? filter_var($entradaIdSolicitada, FILTER_VALIDATE_INT)
+                    : false;
+                if ($entradaId === false || $entradaId < 1) {
+                    throw new InvalidArgumentException('El ingreso indicado no es válido.');
+                }
+                $indiceEntradaSeleccionada = array_search((int)$entradaId, $idsEntradas, true);
+                if ($indiceEntradaSeleccionada === false) {
+                    http_response_code(404);
+                    throw new RuntimeException('No se encontró el ingreso de productos solicitado.');
+                }
+
+                $entradaStmt = $db->prepare(
+                    "SELECT ei.id, ei.numero_factura, ei.proveedor, ei.comentario, ei.created_at,
+                            CONCAT_WS(' ', u.nombre, u.apellido) AS registrado_por
+                     FROM entradas_inventario ei
+                     LEFT JOIN usuarios u ON u.id = ei.registrado_por
+                     WHERE ei.id = ?"
+                );
+                $entradaStmt->execute([$entradaId]);
+                $entradaSeleccionada = $entradaStmt->fetch();
+                $detalleStmt = $db->prepare(
+                    "SELECT producto_nombre, unidad_medida, cantidad
+                     FROM detalle_entradas_inventario
+                     WHERE entrada_id = ?
+                     ORDER BY id"
+                );
+                $detalleStmt->execute([$entradaId]);
+                $productosEntradaSeleccionada = $detalleStmt->fetchAll();
             }
         }
 
@@ -149,6 +203,18 @@ class InventarioController {
         require __DIR__ . '/../views/enfermera/entrada_imprimible.php';
     }
 
+    public function imprimirInventarioBajo() {
+        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        $productosBajoStock = $this->db()->query(
+            "SELECT nombre, descripcion, categoria, unidad_medida, stock, stock_minimo
+             FROM inventario
+             WHERE activo = 1 AND stock <= stock_minimo
+             ORDER BY (stock_minimo - stock) DESC, nombre"
+        )->fetchAll();
+
+        require __DIR__ . '/../views/enfermera/inventario_bajo_imprimible.php';
+    }
+
     public function guardarProducto() {
         Security::checkRole(['Administrador']);
         $this->validarPost();
@@ -176,7 +242,7 @@ class InventarioController {
         );
         $stmt->execute([$nombre, $descripcion ?: null, $categoria, $unidad, $stockMinimo]);
 
-        header('Location: index.php?action=inventario&success=producto_guardado');
+        header('Location: index.php?action=inventario&seccion=producto&success=producto_guardado');
         exit();
     }
 
@@ -193,36 +259,115 @@ class InventarioController {
         $numeroFactura = trim($numeroFacturaInput);
         $proveedor = trim($proveedorInput);
         $comentario = trim($comentarioInput);
-        $idsProducto = $_POST['producto_id'] ?? null;
-        $cantidades = $_POST['cantidad'] ?? null;
-
         if ($numeroFactura === '' || mb_strlen($numeroFactura, 'UTF-8') > 100 ||
             $proveedor === '' || mb_strlen($proveedor, 'UTF-8') > 150 ||
             mb_strlen($comentario, 'UTF-8') > 2000) {
             throw new InvalidArgumentException('Indique un número de factura y proveedor válidos; el comentario no debe superar 2000 caracteres.');
         }
-        if (!is_array($idsProducto) || count($idsProducto) < 1 || count($idsProducto) > 51 ||
-            ($cantidades !== null && !is_array($cantidades))) {
-            throw new InvalidArgumentException('Agregue entre 1 y 50 productos con sus cantidades.');
+
+        $lineasEntrada = [];
+        $formatoAnterior = !array_key_exists('productos', $_POST);
+        if (!$formatoAnterior) {
+            $productosEntrada = $_POST['productos'];
+            if (!is_array($productosEntrada) || count($productosEntrada) < 1 || count($productosEntrada) > 50) {
+                throw new InvalidArgumentException('Agregue entre 1 y 50 productos con sus cantidades.');
+            }
+            foreach ($productosEntrada as $idClave => $linea) {
+                if (!is_array($linea)) {
+                    throw new InvalidArgumentException('Los datos de un producto recibido no son válidos.');
+                }
+                $idLinea = $linea['id'] ?? null;
+                if (!is_string($idLinea) && !is_int($idLinea)) {
+                    throw new InvalidArgumentException('Seleccione nuevamente cada producto antes de guardar.');
+                }
+                if ((string)$idClave !== (string)$idLinea) {
+                    throw new InvalidArgumentException('El producto seleccionado no coincide con su cantidad. Elimínelo y agréguelo nuevamente.');
+                }
+                $lineasEntrada[] = [
+                    'id' => $idLinea,
+                    'nombre' => '',
+                    'cantidad' => $linea['cantidad'] ?? null
+                ];
+            }
+        } else {
+            $idsProducto = $_POST['producto_id'] ?? null;
+            $nombresProducto = $_POST['producto_nombre'] ?? [];
+            $cantidades = $_POST['cantidad'] ?? null;
+            if (!is_array($idsProducto) || !is_array($cantidades) ||
+                !is_array($nombresProducto) ||
+                count($idsProducto) !== count($cantidades) ||
+                (count($nombresProducto) !== 0 && count($nombresProducto) !== count($idsProducto)) ||
+                count($idsProducto) < 1 || count($idsProducto) > 51) {
+                throw new InvalidArgumentException('Agregue entre 1 y 50 productos con sus cantidades.');
+            }
+            foreach ($idsProducto as $indice => $idProductoInput) {
+                $lineasEntrada[] = [
+                    'id' => $idProductoInput,
+                    'nombre' => $nombresProducto[$indice] ?? '',
+                    'cantidad' => $cantidades[$indice] ?? null
+                ];
+            }
         }
 
         $cantidadesPorProducto = [];
-        foreach ($idsProducto as $indice => $idProductoInput) {
-            $idVacio = $idProductoInput === null ||
-                (is_string($idProductoInput) && trim($idProductoInput) === '');
-            if ($idVacio) {
+        $productosActivosPorNombre = [];
+        if ($formatoAnterior) {
+            $normalizarNombreProducto = static function ($nombre) {
+                $nombre = trim($nombre);
+                if (class_exists('Normalizer')) {
+                    $normalizado = Normalizer::normalize($nombre, Normalizer::FORM_D);
+                    if ($normalizado !== false) {
+                        $nombre = $normalizado;
+                    }
+                }
+                $nombre = preg_replace('/\p{Mn}+/u', '', $nombre) ?? $nombre;
+                $nombre = preg_replace('/[\p{Z}\s]+/u', ' ', $nombre) ?? $nombre;
+                return mb_strtolower(trim($nombre), 'UTF-8');
+            };
+            $catalogoActivo = $this->db()->query(
+                "SELECT id, nombre FROM inventario WHERE activo = 1"
+            )->fetchAll();
+            foreach ($catalogoActivo as $productoActivo) {
+                $nombreNormalizado = $normalizarNombreProducto($productoActivo['nombre']);
+                $productosActivosPorNombre[$nombreNormalizado][] = (int)$productoActivo['id'];
+            }
+        }
+        foreach ($lineasEntrada as $lineaEntrada) {
+            $nombreProducto = $lineaEntrada['nombre'];
+            $nombreProducto = is_string($nombreProducto) ? trim($nombreProducto) : '';
+            $idProductoInput = $lineaEntrada['id'];
+            $idProductoTexto = is_string($idProductoInput) || is_int($idProductoInput)
+                ? trim((string)$idProductoInput)
+                : '';
+            if ($idProductoTexto === '' && $nombreProducto === '') {
                 continue;
             }
 
-            $cantidadInput = $cantidades[$indice] ?? null;
-            $cantidadVacia = $cantidadInput === null ||
-                (is_string($cantidadInput) && trim($cantidadInput) === '');
-            $idProducto = is_string($idProductoInput) || is_int($idProductoInput)
-                ? filter_var($idProductoInput, FILTER_VALIDATE_INT)
-                : false;
-            if (!$idProducto || $idProducto < 1 || $cantidadVacia || !is_string($cantidadInput) ||
-                !preg_match('/\A\d+(?:\.\d{1,2})?\z/', $cantidadInput)) {
-                throw new InvalidArgumentException('Cada renglón utilizado debe tener un producto seleccionado y una cantidad válida.');
+            $idProducto = ctype_digit($idProductoTexto) ? (int)$idProductoTexto : 0;
+            if ($formatoAnterior && $idProducto < 1 && $nombreProducto !== '') {
+                $nombreNormalizado = $normalizarNombreProducto($nombreProducto);
+                $coincidenciasNombre = $productosActivosPorNombre[$nombreNormalizado] ?? [];
+                if (count($coincidenciasNombre) === 1) {
+                    $idProducto = (int)$coincidenciasNombre[0];
+                } elseif (count($coincidenciasNombre) > 1) {
+                    throw new InvalidArgumentException('Hay varios productos activos con el nombre "' . $nombreProducto . '". Seleccione nuevamente la sugerencia.');
+                }
+            }
+            if ($idProducto < 0) {
+                throw new InvalidArgumentException(
+                    $nombreProducto !== ''
+                        ? 'No se encontró el producto "' . $nombreProducto . '". Selecciónelo nuevamente de las coincidencias.'
+                        : 'El ID del producto no llegó correctamente. Actualice la página, agréguelo nuevamente y vuelva a guardar.'
+                );
+            }
+
+            $cantidadInput = $lineaEntrada['cantidad'];
+            if (!is_string($cantidadInput) && !is_int($cantidadInput) && !is_float($cantidadInput)) {
+                throw new InvalidArgumentException('Indique una cantidad mayor que cero para cada producto seleccionado.');
+            }
+            $cantidadInput = str_replace(',', '.', trim((string)$cantidadInput));
+            if (!preg_match('/\A\d+(?:\.\d{1,2})?\z/', $cantidadInput)) {
+                throw new InvalidArgumentException('La cantidad debe ser un número mayor que cero con hasta dos decimales.');
             }
 
             $cantidad = (float)$cantidadInput;
@@ -235,7 +380,7 @@ class InventarioController {
             }
         }
         if (!$cantidadesPorProducto || count($cantidadesPorProducto) > 50) {
-            throw new InvalidArgumentException('Seleccione al menos un producto e indique una cantidad válida.');
+            throw new InvalidArgumentException('Seleccione al menos un producto e indique una cantidad mayor que cero.');
         }
 
         $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
@@ -311,7 +456,7 @@ class InventarioController {
             throw $e;
         }
 
-        header('Location: index.php?action=inventario&success=entrada_registrada');
+        header('Location: index.php?action=inventario&seccion=entrada&entrada_id=' . $entradaId . '&success=entrada_registrada');
         exit();
     }
 

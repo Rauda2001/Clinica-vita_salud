@@ -20,12 +20,6 @@ try {
         case 'login':
             (new AuthController())->login();
             break;
-        case 'crear_administrador_inicial':
-            (new AuthController())->mostrarCreacionAdministrador();
-            break;
-        case 'guardar_administrador_inicial':
-            (new AuthController())->crearAdministradorInicial();
-            break;
         case 'logout':
             (new AuthController())->logout();
             break;
@@ -82,6 +76,9 @@ try {
             break;
         case 'imprimir_entrada_inventario':
             (new InventarioController())->imprimirEntrada();
+            break;
+        case 'imprimir_inventario_bajo':
+            (new InventarioController())->imprimirInventarioBajo();
             break;
         case 'guardar_producto':
             (new InventarioController())->guardarProducto();
