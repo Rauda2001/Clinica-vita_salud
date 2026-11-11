@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Acceso al Sistema - VitaSalud Metalío</title>
+    <link rel="icon" type="image/png" href="../imagen/logo.png">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
@@ -30,17 +31,12 @@
             border-bottom: 1px solid #e9ecef;
             padding: 30px 20px 20px;
         }
-        .brand-icon {
-            width: 60px;
-            height: 60px;
-            background-color: #0b3c5d;
-            color: #ffffff;
-            border-radius: 50%;
-            display: flex;
-            align-items: center;
-            justify-content: center;
+        .brand-logo {
+            display: block;
+            width: min(100%, 320px);
+            max-height: 180px;
+            object-fit: contain;
             margin: 0 auto 12px;
-            box-shadow: 0 4px 10px rgba(11, 60, 93, 0.3);
         }
         .form-control:focus {
             border-color: #0b3c5d;
@@ -61,8 +57,7 @@
 <body class="notranslate" translate="no">
 <div class="login-card">
     <div class="brand-header text-center">
-        <div class="brand-icon"><i class="bi bi-heart-pulse-fill fs-2"></i></div>
-        <h4 class="fw-bold text-dark mb-1">VitaSalud</h4>
+        <img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
         <p class="text-muted small mb-0">Sistema de Gestión Médica - Metalío</p>
     </div>
     <div class="p-4">

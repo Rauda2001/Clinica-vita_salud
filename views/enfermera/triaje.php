@@ -3,6 +3,7 @@ require_once __DIR__ . '/../layouts/header.php';
 $csrfToken = Security::generateCSRFToken();
 $medicos = $medicos ?? [];
 $colaEspera = $colaEspera ?? [];
+$citaProgramada = $citaProgramada ?? null;
 ?>
 
 <div class="container-fluid py-4">
@@ -25,12 +26,19 @@ $colaEspera = $colaEspera ?? [];
         <div class="col-xl-5">
             <div class="card shadow-sm">
                 <div class="card-body">
-                    <h5 class="fw-bold text-primary mb-3"><i class="bi bi-search me-1"></i>Buscar paciente</h5>
-                    <div class="position-relative">
-                        <input type="text" id="buscar_paciente" class="form-control form-control-lg" placeholder="Nombre, DUI o expediente..." autocomplete="off">
-                        <div id="resultados_busqueda" class="list-group position-absolute w-100 shadow-lg mt-1" style="z-index: 1050; display: none; max-height: 280px; overflow-y: auto;"></div>
-                    </div>
-                    <small class="text-muted mt-2 d-block">Selecciona un paciente para completar el triaje y agregarlo a la cola.</small>
+                    <?php if ($citaProgramada): ?>
+                        <h5 class="fw-bold text-primary mb-3"><i class="bi bi-calendar2-check me-1"></i>Cita lista para atención</h5>
+                        <strong class="d-block"><?= htmlspecialchars($citaProgramada['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
+                        <span class="text-muted"><?= htmlspecialchars($citaProgramada['expediente'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <small class="d-block mt-2">Al guardar el triaje, esta cita pasará a la cola prioritaria para pacientes citados.</small>
+                    <?php else: ?>
+                        <h5 class="fw-bold text-primary mb-3"><i class="bi bi-search me-1"></i>Buscar paciente</h5>
+                        <div class="position-relative">
+                            <input type="text" id="buscar_paciente" class="form-control form-control-lg" placeholder="Nombre, DUI o expediente..." autocomplete="off">
+                            <div id="resultados_busqueda" class="list-group position-absolute w-100 shadow-lg mt-1" style="z-index: 1050; display: none; max-height: 280px; overflow-y: auto;"></div>
+                        </div>
+                        <small class="text-muted mt-2 d-block">Selecciona un paciente para completar el triaje y agregarlo a la cola.</small>
+                    <?php endif; ?>
                 </div>
             </div>
         </div>
@@ -49,7 +57,13 @@ $colaEspera = $colaEspera ?? [];
                         <tbody>
                         <?php foreach ($colaEspera as $item): ?>
                             <tr>
-                                <td><strong class="d-block"><?= htmlspecialchars($item['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong><small class="text-muted"><?= htmlspecialchars($item['expediente'], ENT_QUOTES, 'UTF-8') ?></small></td>
+                                <td>
+                                    <strong class="d-block"><?= htmlspecialchars($item['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
+                                    <small class="text-muted"><?= htmlspecialchars($item['expediente'], ENT_QUOTES, 'UTF-8') ?></small>
+                                    <?php if ($item['tipo_ingreso'] === 'Citado'): ?>
+                                        <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Citado · Prioridad</span>
+                                    <?php endif; ?>
+                                </td>
                                 <td><?= htmlspecialchars($item['medico_nombre'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><?= htmlspecialchars($item['hora_entrada'], ENT_QUOTES, 'UTF-8') ?></td>
                                 <td><span class="badge bg-warning text-dark"><?= htmlspecialchars($item['estado'], ENT_QUOTES, 'UTF-8') ?></span></td>
@@ -75,13 +89,16 @@ $colaEspera = $colaEspera ?? [];
             </div>
             <div class="modal-body">
                 <div class="bg-light p-3 rounded mb-3 border">
-                    <h5 class="fw-bold text-primary mb-1" id="triaje_paciente_nombre">Paciente</h5>
-                    <small class="text-muted" id="triaje_paciente_expediente">Expediente: -</small>
+                    <h5 class="fw-bold text-primary mb-1" id="triaje_paciente_nombre"><?= $citaProgramada ? htmlspecialchars($citaProgramada['paciente_nombre'], ENT_QUOTES, 'UTF-8') : 'Paciente' ?></h5>
+                    <small class="text-muted" id="triaje_paciente_expediente">Expediente: <?= $citaProgramada ? htmlspecialchars($citaProgramada['expediente'], ENT_QUOTES, 'UTF-8') : '-' ?></small>
                 </div>
 
                 <form action="index.php?action=guardar_triaje" method="POST">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                    <input type="hidden" name="paciente_id" id="triaje_paciente_id">
+                    <?php if ($citaProgramada): ?>
+                        <input type="hidden" name="cita_id" value="<?= (int)$citaProgramada['id'] ?>">
+                    <?php endif; ?>
+                    <input type="hidden" name="paciente_id" id="triaje_paciente_id" value="<?= $citaProgramada ? (int)$citaProgramada['paciente_id'] : '' ?>">
                     <h6 class="fw-bold text-secondary mb-2">Signos vitales</h6>
                     <div class="row g-2 mb-3">
                         <div class="col-md-3"><label class="form-label small">Presión arterial</label><input type="text" name="presion_arterial" class="form-control" placeholder="120/80"></div>
@@ -92,13 +109,35 @@ $colaEspera = $colaEspera ?? [];
                         <div class="col-md-6"><label class="form-label small">Estatura (cm)</label><input type="number" name="talla" class="form-control" placeholder="170"></div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold">Asignar a médico *</label>
-                        <select name="medico_id" class="form-select" required>
+                        <label class="form-label small fw-bold"><?= $citaProgramada ? 'Médico asignado a la cita' : 'Asignar a médico *' ?></label>
+                        <select <?= $citaProgramada ? 'disabled' : 'name="medico_id" required' ?> class="form-select">
                             <option value="">-- Seleccionar médico --</option>
+                            <?php if ($citaProgramada): ?>
+                                <?php
+                                $medicoEnLista = false;
+                                foreach ($medicos as $medico) {
+                                    if ((int)$medico['medico_id'] === (int)$citaProgramada['medico_id']) {
+                                        $medicoEnLista = true;
+                                        break;
+                                    }
+                                }
+                                ?>
+                                <?php if (!$medicoEnLista): ?>
+                                    <option value="<?= (int)$citaProgramada['medico_id'] ?>" selected>
+                                        Dr(a). <?= htmlspecialchars($citaProgramada['medico_nombre'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($citaProgramada['especialidad'], ENT_QUOTES, 'UTF-8') ?>)
+                                    </option>
+                                <?php endif; ?>
+                            <?php endif; ?>
                             <?php foreach ($medicos as $medico): ?>
-                                <option value="<?= (int)$medico['medico_id'] ?>">Dr(a). <?= htmlspecialchars($medico['nombre_completo'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($medico['especialidad'], ENT_QUOTES, 'UTF-8') ?>)</option>
+                                <option value="<?= (int)$medico['medico_id'] ?>" <?= $citaProgramada && (int)$medico['medico_id'] === (int)$citaProgramada['medico_id'] ? 'selected' : '' ?>>
+                                    Dr(a). <?= htmlspecialchars($medico['nombre_completo'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($medico['especialidad'], ENT_QUOTES, 'UTF-8') ?>)
+                                </option>
                             <?php endforeach; ?>
                         </select>
+                        <?php if ($citaProgramada): ?>
+                            <input type="hidden" name="medico_id" value="<?= (int)$citaProgramada['medico_id'] ?>">
+                            <small class="text-muted">La cita conserva el médico que le fue asignado.</small>
+                        <?php endif; ?>
                     </div>
                     <div class="text-end">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
@@ -112,6 +151,12 @@ $colaEspera = $colaEspera ?? [];
 
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    const citaProgramada = <?= $citaProgramada ? 'true' : 'false' ?>;
+    if (citaProgramada) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('modalTriaje')).show();
+        return;
+    }
+
     const inputBuscar = document.getElementById('buscar_paciente');
     const resultados = document.getElementById('resultados_busqueda');
     let temporizador;

@@ -26,7 +26,12 @@
                             <?php foreach ($pacientesEnEspera as $p): ?>
                                 <tr>
                                     <td><span class="badge bg-secondary"><?= htmlspecialchars($p['expediente']) ?></span></td>
-                                    <td><strong><?= htmlspecialchars($p['nombres'] . ' ' . $p['apellidos']) ?></strong></td>
+                                    <td>
+                                        <strong><?= htmlspecialchars($p['nombres'] . ' ' . $p['apellidos']) ?></strong>
+                                        <?php if (($p['tipo_ingreso'] ?? '') === 'Citado'): ?>
+                                            <span class="badge bg-primary-subtle text-primary-emphasis ms-1">Citado · Prioridad</span>
+                                        <?php endif; ?>
+                                    </td>
                                     <td><span class="badge bg-warning text-dark"><?= htmlspecialchars($p['estado']) ?></span></td>
                                     <td class="text-center">
                                         <a href="index.php?action=atender&cita_id=<?= $p['id'] ?>" class="btn btn-success btn-sm fw-bold">

@@ -47,7 +47,8 @@ class PacienteController {
                       INNER JOIN medicos m ON m.id = c.medico_id
                       INNER JOIN pacientes p ON c.paciente_id = p.id
                       WHERE m.usuario_id = :medico_id AND c.estado = 'En espera'
-                      ORDER BY c.created_at ASC, c.id ASC";
+                      ORDER BY CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
+                               c.hora ASC, c.created_at ASC, c.id ASC";
 
             $stmt = $db->prepare($query);
             $stmt->execute([':medico_id' => $usuario_id]);
@@ -56,6 +57,19 @@ class PacienteController {
             require_once __DIR__ . '/../views/medico/dashboard.php';
             exit();
         }
+
+        $citasListasParaTriaje = $db->query(
+            "SELECT c.id, c.fecha, c.hora, c.motivo,
+                    p.expediente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente_nombre,
+                    CONCAT(u.nombre, ' ', u.apellido) AS medico_nombre
+             FROM citas c
+             INNER JOIN pacientes p ON p.id = c.paciente_id
+             INNER JOIN medicos m ON m.id = c.medico_id
+             INNER JOIN usuarios u ON u.id = m.usuario_id
+             WHERE c.estado = 'Pendiente' AND c.tipo_ingreso = 'Citado'
+                   AND TIMESTAMP(c.fecha, c.hora) <= NOW()
+             ORDER BY c.fecha, c.hora, c.id"
+        )->fetchAll(PDO::FETCH_ASSOC);
 
         require __DIR__ . '/../views/enfermera/dashboard.php';
     }
@@ -68,17 +82,49 @@ class PacienteController {
     public function triajeCola() {
         Security::checkRole(['Enfermera', 'Recepcion']);
         $db = $this->getDB();
+        $citaProgramada = null;
+
+        $citaIdInput = $_GET['cita_id'] ?? null;
+        if ($citaIdInput !== null) {
+            $citaId = is_string($citaIdInput) || is_int($citaIdInput)
+                ? filter_var($citaIdInput, FILTER_VALIDATE_INT)
+                : false;
+            if (!$citaId || $citaId < 1) {
+                throw new InvalidArgumentException('La cita seleccionada no es válida.');
+            }
+
+            $stmtCita = $db->prepare(
+                "SELECT c.id, c.paciente_id, c.medico_id, c.fecha, c.hora,
+                        p.expediente, CONCAT(p.nombres, ' ', p.apellidos) AS paciente_nombre,
+                        CONCAT(u.nombre, ' ', u.apellido) AS medico_nombre,
+                        e.nombre AS especialidad
+                 FROM citas c
+                 INNER JOIN pacientes p ON p.id = c.paciente_id
+                 INNER JOIN medicos m ON m.id = c.medico_id
+                 INNER JOIN usuarios u ON u.id = m.usuario_id
+                 INNER JOIN black_especialidades e ON e.id = m.especialidad_id
+                 WHERE c.id = ? AND c.estado = 'Pendiente' AND c.tipo_ingreso = 'Citado'
+                       AND TIMESTAMP(c.fecha, c.hora) <= NOW()"
+            );
+            $stmtCita->execute([$citaId]);
+            $citaProgramada = $stmtCita->fetch(PDO::FETCH_ASSOC);
+            if (!$citaProgramada) {
+                throw new RuntimeException('La cita aún no ha llegado a su horario o ya no está pendiente.');
+            }
+        }
 
         $queryCitas = "SELECT c.id, p.expediente,
                               CONCAT(p.nombres, ' ', p.apellidos) AS paciente_nombre,
                               CONCAT(u.nombre, ' ', u.apellido) AS medico_nombre,
-                              c.hora AS hora_entrada, c.estado
+                              c.hora AS hora_entrada, c.estado, c.tipo_ingreso
                        FROM citas c
                        INNER JOIN pacientes p ON c.paciente_id = p.id
                        INNER JOIN medicos m ON m.id = c.medico_id
                        INNER JOIN usuarios u ON u.id = m.usuario_id
                        WHERE c.fecha = CURDATE() AND c.estado IN ('En espera', 'En consulta')
-                       ORDER BY c.created_at ASC, c.id ASC";
+                       ORDER BY CASE WHEN c.estado = 'En consulta' THEN 0 ELSE 1 END,
+                                CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
+                                c.hora ASC, c.created_at ASC, c.id ASC";
 
         $stmtC = $db->prepare($queryCitas);
         $stmtC->execute();
@@ -104,7 +150,8 @@ class PacienteController {
         $db = $this->getDB();
 
         $citasPendientes = $db->query(
-            "SELECT c.id, c.fecha, c.hora, c.motivo,
+            "SELECT c.id, c.fecha, c.hora, c.motivo, c.tipo_ingreso,
+                    CASE WHEN TIMESTAMP(c.fecha, c.hora) <= NOW() THEN 1 ELSE 0 END AS cita_vencida,
                     p.expediente,
                     CONCAT(p.nombres, ' ', p.apellidos) AS paciente_nombre,
                     CONCAT(u.nombre, ' ', u.apellido) AS medico_nombre

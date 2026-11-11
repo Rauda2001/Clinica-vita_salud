@@ -51,9 +51,22 @@ class CitaController {
             throw new RuntimeException('Solicitud no válida o token de seguridad vencido.');
         }
 
+        $citaIdInput = $_POST['cita_id'] ?? '';
+        $citaId = null;
+        if ($citaIdInput !== '') {
+            $citaId = is_string($citaIdInput) || is_int($citaIdInput)
+                ? filter_var($citaIdInput, FILTER_VALIDATE_INT)
+                : false;
+            if (!$citaId || $citaId < 1) {
+                throw new InvalidArgumentException('La cita seleccionada no es válida.');
+            }
+        }
+
         $pacienteId = filter_var($_POST['paciente_id'] ?? null, FILTER_VALIDATE_INT);
         $medicoId = filter_var($_POST['medico_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!$pacienteId || !$medicoId) {
+        if ($citaId === null &&
+            ($pacienteId === false || $pacienteId < 0 ||
+             $medicoId === false || $medicoId < 0)) {
             throw new InvalidArgumentException('Debe seleccionar un paciente y un médico válidos.');
         }
 
@@ -107,31 +120,59 @@ class CitaController {
         }
 
         $db = Database::getConnection();
-        $stmt = $db->prepare('SELECT id FROM pacientes WHERE id = ?');
-        $stmt->execute([$pacienteId]);
-        if (!$stmt->fetchColumn()) {
-            throw new InvalidArgumentException('El paciente seleccionado no existe.');
-        }
+        if ($citaId === null) {
+            $stmt = $db->prepare('SELECT id FROM pacientes WHERE id = ?');
+            $stmt->execute([$pacienteId]);
+            if (!$stmt->fetchColumn()) {
+                throw new InvalidArgumentException('El paciente seleccionado no existe.');
+            }
 
-        $stmt = $db->prepare(
-            'SELECT m.id
-             FROM medicos m
-             INNER JOIN usuarios u ON u.id = m.usuario_id
-             WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1'
-        );
-        $stmt->execute([$medicoId]);
-        if (!$stmt->fetchColumn()) {
-            throw new InvalidArgumentException('El médico seleccionado no está disponible.');
+            $stmt = $db->prepare(
+                'SELECT m.id
+                 FROM medicos m
+                 INNER JOIN usuarios u ON u.id = m.usuario_id
+                 WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1'
+            );
+            $stmt->execute([$medicoId]);
+            if (!$stmt->fetchColumn()) {
+                throw new InvalidArgumentException('El médico seleccionado no está disponible.');
+            }
         }
 
         $db->beginTransaction();
         try {
-            $stmt = $db->prepare(
-                "INSERT INTO citas (paciente_id, medico_id, fecha, hora, estado, tipo_ingreso, motivo)
-                 VALUES (?, ?, CURDATE(), CURTIME(), 'En espera', 'Orden de Llegada', 'Ingreso desde triaje')"
-            );
-            $stmt->execute([$pacienteId, $medicoId]);
-            $citaId = $db->lastInsertId();
+            if ($citaId !== null) {
+                $stmt = $db->prepare(
+                    "SELECT paciente_id, medico_id
+                     FROM citas
+                     WHERE id = ? AND estado = 'Pendiente' AND tipo_ingreso = 'Citado'
+                           AND TIMESTAMP(fecha, hora) <= NOW()
+                     FOR UPDATE"
+                );
+                $stmt->execute([$citaId]);
+                $cita = $stmt->fetch(PDO::FETCH_ASSOC);
+                if (!$cita) {
+                    throw new RuntimeException('La cita aún no ha llegado a su horario o ya no está pendiente.');
+                }
+                $pacienteId = (int)$cita['paciente_id'];
+                $medicoId = (int)$cita['medico_id'];
+
+                $stmt = $db->prepare(
+                    "UPDATE citas SET estado = 'En espera'
+                     WHERE id = ? AND estado = 'Pendiente' AND tipo_ingreso = 'Citado'"
+                );
+                $stmt->execute([$citaId]);
+                if ($stmt->rowCount() !== 1) {
+                    throw new RuntimeException('La cita ya fue procesada por otro usuario.');
+                }
+            } else {
+                $stmt = $db->prepare(
+                    "INSERT INTO citas (paciente_id, medico_id, fecha, hora, estado, tipo_ingreso, motivo)
+                     VALUES (?, ?, CURDATE(), CURTIME(), 'En espera', 'Orden de Llegada', 'Ingreso desde triaje')"
+                );
+                $stmt->execute([$pacienteId, $medicoId]);
+                $citaId = (int)$db->lastInsertId();
+            }
 
             $stmt = $db->prepare(
                 'INSERT INTO signos_vitales
@@ -156,7 +197,11 @@ class CitaController {
             throw $e;
         }
 
-        header('Location: index.php?action=dashboard&success=triaje_guardado');
+        if ($_POST['cita_id'] ?? '') {
+            header('Location: index.php?action=pendientes_enfermeria&success=cita_triaje_guardado');
+        } else {
+            header('Location: index.php?action=dashboard&success=triaje_guardado');
+        }
         exit();
     }
 

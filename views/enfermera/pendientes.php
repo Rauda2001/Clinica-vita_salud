@@ -35,6 +35,11 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
             Aplicaciones registradas en el historial y existencias actualizadas.
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
+    <?php elseif (($_GET['success'] ?? '') === 'cita_triaje_guardado'): ?>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            Triaje registrado. La cita pasó a la cola prioritaria del médico asignado.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
     <?php endif; ?>
 
     <div class="row g-4">
@@ -46,12 +51,15 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
                         <thead class="table-light">
-                            <tr><th>Paciente</th><th>Fecha</th><th>Hora asignada</th></tr>
+                            <tr><th>Paciente</th><th>Fecha</th><th>Hora asignada</th><th>Atención</th></tr>
                         </thead>
                         <tbody>
                         <?php foreach ($citasPendientes as $cita): ?>
-                            <?php $horaCita = substr($cita['hora'], 0, 5); ?>
-                            <tr>
+                            <?php
+                            $horaCita = substr($cita['hora'], 0, 5);
+                            $citaListaParaTriaje = $cita['tipo_ingreso'] === 'Citado' && (int)$cita['cita_vencida'] === 1;
+                            ?>
+                            <tr class="<?= $citaListaParaTriaje ? 'table-primary' : '' ?>">
                                 <td>
                                     <strong class="d-block"><?= htmlspecialchars($cita['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
                                     <small class="text-muted"><?= htmlspecialchars($cita['expediente'], ENT_QUOTES, 'UTF-8') ?> · Dr(a). <?= htmlspecialchars($cita['medico_nombre'], ENT_QUOTES, 'UTF-8') ?></small>
@@ -67,10 +75,21 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                         <button type="submit" class="btn btn-sm btn-primary">Guardar</button>
                                     </form>
                                 </td>
+                                <td>
+                                    <?php if ($citaListaParaTriaje && $esEnfermeria): ?>
+                                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$cita['id'] ?>" class="btn btn-sm btn-success text-nowrap">
+                                            <i class="bi bi-activity me-1"></i>Tomar datos y priorizar
+                                        </a>
+                                    <?php elseif ($citaListaParaTriaje): ?>
+                                        <span class="badge bg-success-subtle text-success-emphasis">Lista para triaje</span>
+                                    <?php else: ?>
+                                        <span class="text-muted small">Cita programada</span>
+                                    <?php endif; ?>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                         <?php if (!$citasPendientes): ?>
-                            <tr><td colspan="3" class="text-center text-muted py-4">No hay citas pendientes de atención.</td></tr>
+                            <tr><td colspan="4" class="text-center text-muted py-4">No hay citas pendientes de atención.</td></tr>
                         <?php endif; ?>
                         </tbody>
                     </table>

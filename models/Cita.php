@@ -39,7 +39,9 @@ class Cita {
                   JOIN medicos m ON c.medico_id = m.id
                   JOIN usuarios u ON m.usuario_id = u.id
                   WHERE c.fecha = CURDATE() AND c.estado IN ('En espera', 'En consulta')
-                  ORDER BY c.estado DESC, c.hora ASC"; // Prioriza los que están en consulta, luego por orden de llegada
+                  ORDER BY CASE WHEN c.estado = 'En consulta' THEN 0 ELSE 1 END,
+                           CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
+                           c.hora ASC, c.created_at ASC, c.id ASC";
         return $this->db->query($query)->fetchAll();
     }
 
@@ -49,7 +51,8 @@ class Cita {
                   JOIN pacientes p ON c.paciente_id = p.id
                   JOIN medicos m ON c.medico_id = m.id
                   WHERE c.fecha = CURDATE() AND m.usuario_id = ? AND c.estado = 'En espera'
-                  ORDER BY c.hora ASC";
+                  ORDER BY CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
+                           c.hora ASC, c.created_at ASC, c.id ASC";
         $stmt = $this->db->prepare($query);
         $stmt->execute([$usuario_id]);
         return $stmt->fetchAll();

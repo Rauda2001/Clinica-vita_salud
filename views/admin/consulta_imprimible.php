@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Resumen clínico - <?= htmlspecialchars($consulta['expediente'], ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="icon" type="image/png" href="../imagen/logo.png">
     <style>
         @page { size: 80mm 200mm; margin: 0; }
         * { box-sizing: border-box; }
@@ -17,7 +18,8 @@
         .toolbar { display: flex; justify-content: space-between; gap: 8px; margin: 0 auto 16px; }
         button, .back { border: 1px solid #555; border-radius: 4px; background: #fff; color: #111; padding: 8px 10px; text-decoration: none; cursor: pointer; }
         .ticket { border: 1px dashed #777; padding: 3mm; }
-        .brand { margin: 0 0 1mm; text-align: center; font-weight: bold; font-size: 14px; }
+        .brand { margin: 0 0 1mm; text-align: center; }
+        .brand-logo { display: block; width: 70mm; max-width: 100%; max-height: 38mm; object-fit: contain; margin: 0 auto; }
         .meta { padding: 2mm 0; border-top: 1px dashed #777; border-bottom: 1px dashed #777; font-size: 10px; line-height: 1.5; overflow-wrap: anywhere; }
         .section { padding: 0 0 1mm; border-bottom: 1px dashed #aaa; overflow-wrap: anywhere; }
         .vitals { width: 100%; border-collapse: collapse; font-size: 9px; }
@@ -38,7 +40,7 @@
 </div>
 <p class="no-print">En la impresión, confirma papel de 80 mm y desactiva los encabezados y pies del navegador si aparecen.</p>
 <main class="ticket">
-    <div class="brand">VitaSalud</div>
+    <div class="brand"><img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz"></div>
     <h1>Resumen de consulta</h1>
     <div class="meta">
         <strong>Fecha:</strong> <?= htmlspecialchars(date('d/m/Y', strtotime($consulta['fecha'])), ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars(substr($consulta['hora'], 0, 5), ENT_QUOTES, 'UTF-8') ?><br>

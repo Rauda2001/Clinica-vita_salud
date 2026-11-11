@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Inventario con stock bajo - VitaSalud</title>
+    <link rel="icon" type="image/png" href="../imagen/logo.png">
     <style>
         @page { size: letter; margin: 18mm; }
         * { box-sizing: border-box; }
@@ -13,7 +14,7 @@
         .toolbar { display: flex; justify-content: space-between; gap: 12px; margin-bottom: 24px; }
         button, .back { border: 1px solid #667085; border-radius: 5px; background: #fff; color: #1d2939; padding: 9px 13px; font-size: 14px; text-decoration: none; cursor: pointer; }
         .brand { padding-bottom: 18px; border-bottom: 3px solid #0b3c5d; }
-        .brand-name { color: #0b3c5d; font-size: 14px; font-weight: bold; letter-spacing: 1px; }
+        .brand-logo { display: block; width: 210px; max-width: 100%; max-height: 140px; object-fit: contain; object-position: left center; }
         .brand-subtitle { margin-top: 5px; color: #667085; font-size: 12px; }
         .report-title { margin: 24px 0 18px; }
         .summary { margin: 18px 0; padding: 14px 16px; border: 1px solid #fecdca; border-radius: 6px; background: #fef3f2; color: #912018; }
@@ -39,7 +40,7 @@
         <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
     </div>
     <header class="brand">
-        <div class="brand-name">VitaSalud</div>
+        <img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
         <div class="brand-subtitle">Clínica Metalío · Farmacia e inventario</div>
     </header>
     <main>

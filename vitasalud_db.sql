@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 11-11-2026 a las 19:30:57
+-- Tiempo de generación: 11-11-2026 a las 20:16:21
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.0.30
 
@@ -67,14 +67,14 @@ INSERT INTO `citas` (`id`, `paciente_id`, `medico_id`, `fecha`, `hora`, `estado`
 (1, 1, 1, '2026-08-06', '11:41:11', 'Atendida', 'Orden de Llegada', NULL, '2026-08-06 17:41:11'),
 (2, 1, 1, '2026-11-06', '10:48:42', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 16:48:42'),
 (3, 12, 2, '2026-11-06', '10:48:57', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 16:48:57'),
-(4, 1, 1, '2026-11-15', '11:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-06 16:51:03'),
+(4, 1, 1, '2026-11-11', '13:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-06 16:51:03'),
 (5, 9, 1, '2026-11-06', '13:08:56', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 19:08:56'),
 (6, 1, 1, '2026-11-07', '08:01:15', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-07 14:01:15'),
 (7, 9, 2, '2026-11-07', '08:24:36', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-07 14:24:36'),
 (8, 9, 1, '2026-11-10', '10:02:19', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-10 16:02:19'),
 (9, 9, 1, '2026-11-13', '08:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:05:57'),
 (10, 9, 1, '2026-11-10', '10:28:35', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-10 16:28:35'),
-(11, 9, 1, '2026-11-12', '08:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:31:21');
+(11, 9, 1, '2026-11-12', '13:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:31:21');
 
 -- --------------------------------------------------------
 
@@ -470,10 +470,6 @@ INSERT INTO `usuarios` (`id`, `username`, `password`, `nombre`, `apellido`, `rol
 (1, 'admin', '$2y$10$8/g3Mw1mwPES45td8ISaV.SZvWceuQcnwB4soEVbbwzZwOecA7X7q', 'Administrador General', '', 1, 1, '2026-06-17 05:13:14'),
 (2, 'enfermera', '$2y$10$Tl9y8Sx1o2z/AjfMc8WITeq.iV5kF9iSH/Qj5TXRfH4.RKzlamZu6', 'Soraya', 'Gómez', 2, 1, '2026-06-17 04:34:59'),
 (3, 'medico1', '$2y$10$yWYjImr.oY/NDf7.JsYbGuthNDD997EnGr1iIzXkNnac43af7HimW', 'Juan', 'Flores', 3, 1, '2026-06-17 04:34:59'),
-(4, 'medico2', '$2y$10$6wsE/YZcpxTg5OE1qDCiLu9y/geCNBPvR4PGkIDKhmllKw8aZAgBK', 'Rebeca', 'Peña', 3, 1, '2026-06-17 04:34:59'),
-(1, 'admin', '$2y$10$8/g3Mw1mwPES45td8ISaV.SZvWceuQcnwB4soEVbbwzZwOecA7X7q', 'Administrador General', '', 1, 1, '2026-06-17 05:13:14'),
-(2, 'enfermera', '$2y$10$Tl9y8Sx1o2z/AjfMc8WITeq.iV5kF9iSH/Qj5TXRfH4.RKzlamZu6', 'Soraya', 'Gómez', 2, 1, '2026-06-17 04:34:59'),
-(3, 'medico1', '$2y$10$yWYjImr.oY/NDf7.JsYbGuthNDD997EnGr1iIzXkNnac43af7HimW', 'Juan', 'Flores', 3, 1, '2026-06-17 04:34:59'),
 (4, 'medico2', '$2y$10$6wsE/YZcpxTg5OE1qDCiLu9y/geCNBPvR4PGkIDKhmllKw8aZAgBK', 'Rebeca', 'Peña', 3, 1, '2026-06-17 04:34:59');
 
 --
@@ -599,6 +595,18 @@ ALTER TABLE `roles`
   ADD UNIQUE KEY `nombre` (`nombre`);
 
 --
+-- Indices de la tabla `signos_vitales`
+--
+ALTER TABLE `signos_vitales`
+  ADD KEY `idx_signos_vitales_id` (`id`);
+
+--
+-- Indices de la tabla `usuarios`
+--
+ALTER TABLE `usuarios`
+  ADD PRIMARY KEY (`id`);
+
+--
 -- AUTO_INCREMENT de las tablas volcadas
 --
 
@@ -627,10 +635,34 @@ ALTER TABLE `inventario`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
+-- AUTO_INCREMENT de la tabla `citas`
+--
+ALTER TABLE `citas`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `pacientes`
+--
+ALTER TABLE `pacientes`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT de la tabla `signos_vitales`
+--
+ALTER TABLE `signos_vitales`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT de la tabla `roles`
 --
 ALTER TABLE `roles`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT de la tabla `usuarios`
+--
+ALTER TABLE `usuarios`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

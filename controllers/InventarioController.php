@@ -200,7 +200,7 @@ class InventarioController {
             throw new RuntimeException('La entrada no tiene productos registrados.');
         }
 
-        require __DIR__ . '/../views/enfermera/entrada_imprimible.php';
+        require __DIR__ . '/../views/admin/entrada_imprimible.php';
     }
 
     public function imprimirInventarioBajo() {
@@ -212,7 +212,7 @@ class InventarioController {
              ORDER BY (stock_minimo - stock) DESC, nombre"
         )->fetchAll();
 
-        require __DIR__ . '/../views/enfermera/inventario_bajo_imprimible.php';
+        require __DIR__ . '/../views/admin/inventario_bajo_imprimible.php';
     }
 
     public function guardarProducto() {

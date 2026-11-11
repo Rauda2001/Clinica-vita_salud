@@ -13,6 +13,7 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
     <title>VitaSalud Metalío</title>
+    <link rel="icon" type="image/png" href="../imagen/logo.png">
     
     <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -35,6 +36,14 @@ if (session_status() === PHP_SESSION_NONE) {
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+        }
+        .sidebar-brand-logo {
+            display: block;
+            width: 100%;
+            max-height: 100px;
+            object-fit: contain;
+            background: #ffffff;
+            border-radius: 6px;
         }
         .sidebar .nav-link {
             color: rgba(255, 255, 255, 0.8);
@@ -60,12 +69,8 @@ if (session_status() === PHP_SESSION_NONE) {
     <!-- BARRA LATERAL / SIDEBAR -->
     <div class="sidebar p-3 flex-shrink-0">
         <div>
-            <a href="index.php?action=dashboard" class="d-flex align-items-center mb-2 text-white text-decoration-none">
-                <i class="bi bi-heart-pulse-fill fs-3 text-success me-2"></i>
-                <div>
-                    <span class="fs-4 fw-bold d-block lh-1">VitaSalud</span>
-                    <small class="text-white-50" style="font-size: 0.75rem;">Metalío</small>
-                </div>
+            <a href="index.php?action=dashboard" class="d-block mb-2 text-white text-decoration-none">
+                <img class="sidebar-brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
             </a>
             
             <hr class="text-secondary my-2">
@@ -84,12 +89,7 @@ if (session_status() === PHP_SESSION_NONE) {
                         <i class="bi bi-speedometer2 me-2"></i> Panel Principal
                     </a>
                 </li>
-                <?php if ($esEnfermeria): ?>
-                <li><a href="index.php?action=nuevo_expediente" class="nav-link <?= ($_GET['action'] ?? '') === 'nuevo_expediente' ? 'active' : '' ?>"><i class="bi bi-person-plus me-2"></i> Crear expediente</a></li>
-                <li><a href="index.php?action=triaje_cola" class="nav-link <?= ($_GET['action'] ?? '') === 'triaje_cola' ? 'active' : '' ?>"><i class="bi bi-activity me-2"></i> Triaje y cola de espera</a></li>
-                <?php endif; ?>
                 <?php if ($esEnfermeria || $esAdmin): ?>
-                <li><a href="index.php?action=pendientes_enfermeria" class="nav-link <?= ($_GET['action'] ?? '') === 'pendientes_enfermeria' ? 'active' : '' ?>"><i class="bi bi-calendar2-check me-2"></i> Citas pendientes y aplicaciones</a></li>
                 <li><a href="index.php?action=inventario" class="nav-link"><i class="bi bi-capsule me-2"></i> Inventario y farmacia</a></li>
                 <?php endif; ?>
                 <?php if ($esAdmin): ?>

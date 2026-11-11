@@ -6,6 +6,42 @@
         <p class="text-muted mb-0">Selecciona la tarea que deseas realizar.</p>
     </div>
 
+    <?php if (!empty($citasListasParaTriaje)): ?>
+        <section class="card border-warning shadow-sm mb-4" aria-labelledby="citas-por-atender">
+            <div class="card-header bg-warning-subtle d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <div>
+                    <h5 class="mb-1 text-dark" id="citas-por-atender">
+                        <i class="bi bi-bell-fill text-warning-emphasis me-2"></i>Citas que requieren atención
+                    </h5>
+                    <small class="text-muted">
+                        <?= count($citasListasParaTriaje) ?>
+                        <?= count($citasListasParaTriaje) === 1 ? 'paciente ya llegó a su hora de cita' : 'pacientes ya llegaron a su hora de cita' ?>.
+                        Registre sus signos vitales para pasarlos a la cola prioritaria.
+                    </small>
+                </div>
+                <a href="index.php?action=pendientes_enfermeria" class="btn btn-sm btn-outline-primary">Ver todas las citas</a>
+            </div>
+            <div class="list-group list-group-flush">
+                <?php foreach ($citasListasParaTriaje as $citaLista): ?>
+                    <div class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3">
+                        <div>
+                            <strong class="d-block"><?= htmlspecialchars($citaLista['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
+                            <small class="text-muted">
+                                <?= htmlspecialchars($citaLista['expediente'], ENT_QUOTES, 'UTF-8') ?>
+                                · Cita <?= htmlspecialchars(date('d/m/Y', strtotime($citaLista['fecha'])), ENT_QUOTES, 'UTF-8') ?>
+                                a las <?= htmlspecialchars(substr($citaLista['hora'], 0, 5), ENT_QUOTES, 'UTF-8') ?>
+                                · Dr(a). <?= htmlspecialchars($citaLista['medico_nombre'], ENT_QUOTES, 'UTF-8') ?>
+                            </small>
+                        </div>
+                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$citaLista['id'] ?>" class="btn btn-success text-nowrap">
+                            <i class="bi bi-activity me-1"></i>Tomar signos vitales
+                        </a>
+                    </div>
+                <?php endforeach; ?>
+            </div>
+        </section>
+    <?php endif; ?>
+
     <div class="row g-4">
         <div class="col-md-6 col-xl-4">
             <a href="index.php?action=nuevo_expediente" class="card h-100 shadow-sm text-decoration-none">

@@ -7,6 +7,7 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Solicitud de aplicación - <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?></title>
+    <link rel="icon" type="image/png" href="../imagen/logo.png">
     <style>
         @page { size: 80mm 140mm; margin: 0; }
         * { box-sizing: border-box; }
@@ -18,7 +19,8 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
         .toolbar { display: flex; justify-content: space-between; gap: 8px; margin: 0 auto 16px; }
         button, .back { border: 1px solid #555; border-radius: 4px; background: #fff; color: #111; padding: 8px 10px; text-decoration: none; cursor: pointer; }
         .ticket { border: 1px dashed #777; padding: 3mm; }
-        .brand { margin: 0 0 1mm; text-align: center; font-weight: bold; font-size: 14px; }
+        .brand { margin: 0 0 1mm; text-align: center; }
+        .brand-logo { display: block; width: 70mm; max-width: 100%; max-height: 38mm; object-fit: contain; margin: 0 auto; }
         .ticket-meta { padding: 2mm 0; border-top: 1px dashed #777; border-bottom: 1px dashed #777; font-size: 10px; }
         .patient { margin: 2mm 0; }
         .order { display: grid; grid-template-columns: 6mm 1fr; gap: 2mm; padding: 2.5mm 0; border-bottom: 1px dashed #aaa; break-inside: avoid; }
@@ -42,7 +44,7 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
     <p class="notice no-print">En la vista de impresión, confirma papel de 80 mm y desactiva los encabezados y pies del navegador si aparecen.</p>
 
     <main class="ticket">
-        <div class="brand">VitaSalud</div>
+        <div class="brand"><img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz"></div>
         <h1>Solicitud de aplicación</h1>
         <div class="ticket-meta">Emitido: <?= htmlspecialchars(date('d/m/Y H:i'), ENT_QUOTES, 'UTF-8') ?></div>
         <div class="patient">
