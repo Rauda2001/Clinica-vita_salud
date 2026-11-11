@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Servidor: 127.0.0.1
--- Tiempo de generación: 11-11-2026 a las 20:16:21
+-- Tiempo de generación: 11-11-2026 a las 21:30:28
 -- Versión del servidor: 10.4.32-MariaDB
 -- Versión de PHP: 8.0.30
 
@@ -67,14 +67,17 @@ INSERT INTO `citas` (`id`, `paciente_id`, `medico_id`, `fecha`, `hora`, `estado`
 (1, 1, 1, '2026-08-06', '11:41:11', 'Atendida', 'Orden de Llegada', NULL, '2026-08-06 17:41:11'),
 (2, 1, 1, '2026-11-06', '10:48:42', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 16:48:42'),
 (3, 12, 2, '2026-11-06', '10:48:57', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 16:48:57'),
-(4, 1, 1, '2026-11-11', '13:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-06 16:51:03'),
+(4, 1, 1, '2026-11-11', '13:00:00', 'Atendida', 'Citado', 'Cita de seguimiento', '2026-11-06 16:51:03'),
 (5, 9, 1, '2026-11-06', '13:08:56', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-06 19:08:56'),
 (6, 1, 1, '2026-11-07', '08:01:15', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-07 14:01:15'),
 (7, 9, 2, '2026-11-07', '08:24:36', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-07 14:24:36'),
 (8, 9, 1, '2026-11-10', '10:02:19', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-10 16:02:19'),
 (9, 9, 1, '2026-11-13', '08:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:05:57'),
 (10, 9, 1, '2026-11-10', '10:28:35', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-10 16:28:35'),
-(11, 9, 1, '2026-11-12', '13:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:31:21');
+(11, 9, 1, '2026-11-12', '13:00:00', 'Pendiente', 'Citado', 'Cita de seguimiento', '2026-11-10 16:31:21'),
+(12, 12, 1, '2026-11-11', '14:01:45', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-11 20:01:45'),
+(13, 9, 1, '2026-11-11', '14:01:55', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-11 20:01:55'),
+(14, 13, 1, '2026-11-11', '14:02:50', 'Atendida', 'Orden de Llegada', 'Ingreso desde triaje', '2026-11-11 20:02:50');
 
 -- --------------------------------------------------------
 
@@ -195,7 +198,11 @@ INSERT INTO `historial_clinico` (`id`, `paciente_id`, `medico_id`, `cita_id`, `d
 (5, 1, 3, 6, 'parasitos', 'suero instravenoso para contraserastar la desidratacion', 'Motivo de consulta: diarrea cronica', '2026-11-07 14:04:36'),
 (6, 9, 4, 7, 'wrw', 'medicamento', 'Motivo de consulta: rwr', '2026-11-07 14:25:36'),
 (7, 9, 3, 8, 'parasitos', 'suero intravenoso para la desidratacion', 'Motivo de consulta: vomitos y diarrea', '2026-11-10 16:05:57'),
-(8, 9, 3, 10, 'Parasitos', 'Suero intravenoso para contrarestar la desidratacion', 'Motivo de consulta: Diarrea cronica', '2026-11-10 16:31:21');
+(8, 9, 3, 10, 'Parasitos', 'Suero intravenoso para contrarestar la desidratacion', 'Motivo de consulta: Diarrea cronica', '2026-11-10 16:31:21'),
+(9, 1, 3, 4, 'migraña', '', 'Motivo de consulta: Dolor de cabeza', '2026-11-11 20:11:42'),
+(10, 12, 3, 12, 'mal estomacal', '', 'Motivo de consulta: dolor es estomago', '2026-11-11 20:12:08'),
+(11, 9, 3, 13, 'erida', '', 'Motivo de consulta: erida', '2026-11-11 20:12:38'),
+(12, 13, 3, 14, 'fractura de mano', '', 'Motivo de consulta: fractura', '2026-11-11 20:12:52');
 
 -- --------------------------------------------------------
 
@@ -248,7 +255,7 @@ INSERT INTO `inventario` (`id`, `nombre`, `stock`, `unidad_medida`, `descripcion
 (10, 'Catéter IV N° 20 (Abocath)', 55.00, 'unidades', 'Insumo para canalización de vía venosa periférica', 'Insumo', 15.00, 1, '2026-11-06 16:59:30', '2026-11-10 16:32:45'),
 (11, 'Equipo de Venoclisis con Normogotero', 50.00, 'unidades', 'Equipo de infusión para paso de sueros y soluciones', 'Insumo', 10.00, 1, '2026-11-06 16:59:30', '2026-11-06 16:59:30'),
 (12, 'Descartable', 13.00, 'unidad', 'Insumo la aplicacion de sueros intravenoso', 'Insumo', 5.00, 1, '2026-11-07 14:03:18', '2026-11-11 17:27:46'),
-(13, 'Hibuprofeno 500 mk', 15.00, 'unidad', 'Medicamento para el dolor', 'Medicamento', 5.00, 1, '2026-11-11 17:09:49', '2026-11-11 17:29:29'),
+(13, 'Hibuprofeno 500 mk', 14.00, 'unidad', 'Medicamento para el dolor', 'Medicamento', 5.00, 1, '2026-11-11 17:09:49', '2026-11-11 20:16:57'),
 (14, 'jeringa 3 ml', 10.00, 'unidad', 'Aplicacion de medicamentos', 'Insumo', 5.00, 1, '2026-11-11 17:10:19', '2026-11-11 17:17:58'),
 (15, 'jeringa 5 ml', 10.00, 'unidad', 'para aplicar medicamentos', 'Insumo', 5.00, 1, '2026-11-11 17:13:07', '2026-11-11 17:17:58');
 
@@ -309,7 +316,8 @@ INSERT INTO `ordenes_aplicacion` (`id`, `historial_id`, `inventario_id`, `cantid
 (10, 7, 2, 1.00, 'Intravenoso', 'Despachado', '2026-11-10 16:05:57', 2, '2026-11-10 10:08:18'),
 (11, 8, 10, 1.00, 'Intravenoso', 'Despachado', '2026-11-10 16:31:21', 2, '2026-11-10 10:32:45'),
 (12, 8, 12, 1.00, 'Intravenoso', 'Despachado', '2026-11-10 16:31:21', 2, '2026-11-10 10:32:45'),
-(13, 8, 1, 2.00, 'Intravenoso', 'Despachado', '2026-11-10 16:31:21', 2, '2026-11-10 10:32:45');
+(13, 8, 1, 2.00, 'Intravenoso', 'Despachado', '2026-11-10 16:31:21', 2, '2026-11-10 10:32:45'),
+(14, 9, 13, 1.00, 'via oral', 'Despachado', '2026-11-11 20:11:42', 2, '2026-11-11 14:16:57');
 
 -- --------------------------------------------------------
 
@@ -337,10 +345,10 @@ CREATE TABLE `pacientes` (
 --
 
 INSERT INTO `pacientes` (`id`, `expediente`, `nombres`, `apellidos`, `fecha_nacimiento`, `sexo`, `dui`, `direccion`, `telefono`, `contacto_emergencia_nombre`, `contacto_emergencia_telefono`, `created_at`) VALUES
-(0, 'VS-2026-0004', 'Maria Fernanda', 'Rivera Lopez', '2000-01-01', 'Femenino', NULL, 'Costa Azul', '2457-0364', NULL, NULL, '2026-11-10 18:41:41'),
 (1, 'VS-2026-0001', 'carlos Daniel', 'Rauda Gonzalez', '2001-04-15', 'Masculino', '06202372-1', 'Canton Metalio El Peñon', '72724182', 'Papa', '7766-9512', '2026-08-03 22:58:46'),
 (9, 'VS-2026-0002', 'sarai Elizabeth', 'Menjivar Juarez', '2001-04-15', 'Femenino', '062023722-', 'metalio', '72724182', 'Papa', '7766-9512', '2026-08-04 23:38:12'),
-(12, 'VS-2026-0003', 'Maria Mercedes', 'Estrada Garcia', '2001-04-15', 'Femenino', '06202372-5', 'metalio', '2453-9721', 'juan', '7766-9512', '2026-08-04 23:39:29');
+(12, 'VS-2026-0003', 'Maria Mercedes', 'Estrada Garcia', '2001-04-15', 'Femenino', '06202372-5', 'metalio', '2453-9721', 'juan', '7766-9512', '2026-08-04 23:39:29'),
+(13, 'VS-2026-0004', 'Mario Josue', 'Ramirez', '2001-04-25', 'Masculino', NULL, NULL, '2453-9721', NULL, NULL, '2026-11-11 20:02:38');
 
 -- --------------------------------------------------------
 
@@ -443,7 +451,11 @@ INSERT INTO `signos_vitales` (`id`, `cita_id`, `peso_kg`, `estatura_cm`, `temper
 (5, 6, NULL, 162, NULL, NULL, NULL, NULL, NULL, '2026-11-07 14:01:15'),
 (6, 7, 55.00, 160, 35.0, '120/80', 80, 18, NULL, '2026-11-07 14:24:36'),
 (7, 8, 70.00, 180, 35.0, '120/80', NULL, NULL, NULL, '2026-11-10 16:02:19'),
-(8, 10, 70.00, 180, 35.0, '120/80', 80, 18, NULL, '2026-11-10 16:28:35');
+(8, 10, 70.00, 180, 35.0, '120/80', 80, 18, NULL, '2026-11-10 16:28:35'),
+(9, 12, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-11 20:01:45'),
+(10, 13, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-11 20:01:55'),
+(11, 14, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-11 20:02:50'),
+(12, 4, NULL, NULL, NULL, NULL, NULL, NULL, NULL, '2026-11-11 20:02:53');
 
 -- --------------------------------------------------------
 
@@ -617,6 +629,12 @@ ALTER TABLE `black_especialidades`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
+-- AUTO_INCREMENT de la tabla `citas`
+--
+ALTER TABLE `citas`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
+
+--
 -- AUTO_INCREMENT de la tabla `detalle_entradas_inventario`
 --
 ALTER TABLE `detalle_entradas_inventario`
@@ -629,52 +647,46 @@ ALTER TABLE `entradas_inventario`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
+-- AUTO_INCREMENT de la tabla `historial_clinico`
+--
+ALTER TABLE `historial_clinico`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+
+--
 -- AUTO_INCREMENT de la tabla `inventario`
 --
 ALTER TABLE `inventario`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=16;
 
 --
--- AUTO_INCREMENT de la tabla `citas`
---
-ALTER TABLE `citas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `historial_clinico`
---
-ALTER TABLE `historial_clinico`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
 -- AUTO_INCREMENT de la tabla `ordenes_aplicacion`
 --
 ALTER TABLE `ordenes_aplicacion`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=15;
 
 --
 -- AUTO_INCREMENT de la tabla `pacientes`
 --
 ALTER TABLE `pacientes`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT de la tabla `recetas`
 --
 ALTER TABLE `recetas`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
-
---
--- AUTO_INCREMENT de la tabla `signos_vitales`
---
-ALTER TABLE `signos_vitales`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=11;
 
 --
 -- AUTO_INCREMENT de la tabla `roles`
 --
 ALTER TABLE `roles`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
+-- AUTO_INCREMENT de la tabla `signos_vitales`
+--
+ALTER TABLE `signos_vitales`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
 
 --
 -- AUTO_INCREMENT de la tabla `usuarios`
