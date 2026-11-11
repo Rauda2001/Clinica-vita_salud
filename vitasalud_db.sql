@@ -706,6 +706,40 @@ ALTER TABLE `usuarios`
   ADD CONSTRAINT `usuarios_ibfk_1` FOREIGN KEY (`rol_id`) REFERENCES `roles` (`id`);
 COMMIT;
 
+-- Estructura para registrar compras y entradas de suministros a farmacia.
+-- En bases ya instaladas, ejecute únicamente este bloque desde phpMyAdmin;
+-- no reimporte todo el volcado sobre datos existentes.
+ALTER TABLE `inventario`
+  MODIFY `stock` decimal(10,2) NOT NULL DEFAULT 0.00;
+
+CREATE TABLE IF NOT EXISTS `entradas_inventario` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `numero_factura` varchar(100) NOT NULL,
+  `proveedor` varchar(150) NOT NULL,
+  `comentario` text DEFAULT NULL,
+  `registrado_por` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_entradas_inventario_fecha` (`created_at`),
+  KEY `idx_entradas_inventario_registrado_por` (`registrado_por`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS `detalle_entradas_inventario` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `entrada_id` int(11) NOT NULL,
+  `inventario_id` int(11) NOT NULL,
+  `producto_nombre` varchar(150) NOT NULL,
+  `unidad_medida` varchar(50) NOT NULL,
+  `cantidad` decimal(10,2) NOT NULL,
+  PRIMARY KEY (`id`),
+  KEY `idx_detalle_entradas_entrada` (`entrada_id`),
+  KEY `idx_detalle_entradas_inventario` (`inventario_id`),
+  CONSTRAINT `fk_detalle_entradas_cabecera`
+    FOREIGN KEY (`entrada_id`) REFERENCES `entradas_inventario` (`id`) ON DELETE CASCADE,
+  CONSTRAINT `fk_detalle_entradas_producto`
+    FOREIGN KEY (`inventario_id`) REFERENCES `inventario` (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
 /*!40101 SET CHARACTER_SET_RESULTS=@OLD_CHARACTER_SET_RESULTS */;
 /*!40101 SET COLLATION_CONNECTION=@OLD_COLLATION_CONNECTION */;

@@ -80,8 +80,14 @@ try {
         case 'imprimir_aplicaciones_pendientes':
             (new InventarioController())->imprimirAplicacionesPendientes();
             break;
+        case 'imprimir_entrada_inventario':
+            (new InventarioController())->imprimirEntrada();
+            break;
         case 'guardar_producto':
             (new InventarioController())->guardarProducto();
+            break;
+        case 'registrar_entrada_inventario':
+            (new InventarioController())->registrarEntrada();
             break;
         case 'despachar_producto':
             (new InventarioController())->despachar();

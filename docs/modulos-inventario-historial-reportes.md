@@ -5,8 +5,9 @@
 1. Haga un respaldo de `vitasalud_db`.
 2. Las definiciones de `inventario` y `ordenes_aplicacion` están al final de [vitasalud_db.sql](../vitasalud_db.sql); no se usa un segundo archivo SQL ni se crea otra base.
 3. Como `vitasalud_db` ya está creada, no vuelva a importar el volcado completo sobre datos existentes: contiene tablas y registros iniciales. En phpMyAdmin seleccione `vitasalud_db` y ejecute los bloques de inventario y farmacia del final del archivo, incluyendo el `ALTER TABLE inventario` de compatibilidad para instalaciones que ya tenían la tabla antigua (`id`, `nombre`, `stock`, `unidad`).
-4. Las recetas existentes continúan almacenándose en `recetas`; cada orden para aplicar en clínica se vincula al historial de la consulta.
-5. Cree y mantenga los productos desde **Inventario y farmacia**. El campo «Stock actual» permite registrar la existencia inicial y los ajustes posteriores.
+4. La estructura de entradas de suministros está al final de [vitasalud_db.sql](../vitasalud_db.sql). Para una base existente, ejecute únicamente ese bloque SQL desde phpMyAdmin; no reimporte el volcado completo. El bloque ajusta el stock a dos decimales y crea el registro de entradas y su detalle. El ID del usuario se conserva como referencia sin clave foránea para ser compatible con instalaciones donde `usuarios.id` tiene otra definición.
+5. Las recetas existentes continúan almacenándose en `recetas`; cada orden para aplicar en clínica se vincula al historial de la consulta.
+6. Cree los productos desde **Inventario y farmacia**; nacen con stock cero y no se pueden editar desde el módulo. Para compras use **Registrar entrada**: puede agregar varios productos, indicar factura, proveedor y comentario; el sistema guarda el historial y aumenta el stock de forma atómica. Use **Ver / PDF** en las entradas recientes para imprimir o guardar el reporte como PDF desde el navegador. Las existencias cambian mediante entradas registradas o despachos.
 
 ## 2. Flujo de atención y despacho
 
@@ -24,7 +25,7 @@
 
 ## 4. Acciones HTTP disponibles
 
-- `inventario`, `guardar_producto`, `despachar_producto`
+- `inventario`, `guardar_producto`, `registrar_entrada_inventario`, `imprimir_entrada_inventario`, `despachar_producto`
 - `historial&paciente_id=<id>`
 - `imprimir_consulta&cita_id=<id>`
 - `reportes` (solo Administrador)
