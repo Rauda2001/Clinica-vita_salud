@@ -71,6 +71,23 @@ class PacienteController {
              ORDER BY c.fecha, c.hora, c.id"
         )->fetchAll(PDO::FETCH_ASSOC);
 
+        $aplicacionesPendientesDashboard = $db->query(
+            "SELECT p.id AS paciente_id, p.expediente,
+                    CONCAT(p.nombres, ' ', p.apellidos) AS paciente_nombre,
+                    COUNT(oa.id) AS cantidad_aplicaciones,
+                    GROUP_CONCAT(
+                        CONCAT(i.nombre, ' (', oa.cantidad, ' ', i.unidad_medida, ')')
+                        ORDER BY oa.creado_en, oa.id SEPARATOR ', '
+                    ) AS productos_pendientes
+             FROM ordenes_aplicacion oa
+             INNER JOIN inventario i ON i.id = oa.inventario_id
+             INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
+             INNER JOIN pacientes p ON p.id = hc.paciente_id
+             WHERE oa.estado = 'Pendiente'
+             GROUP BY p.id, p.expediente, p.nombres, p.apellidos
+             ORDER BY MIN(oa.creado_en), p.apellidos, p.nombres"
+        )->fetchAll(PDO::FETCH_ASSOC);
+
         require __DIR__ . '/../views/enfermera/dashboard.php';
     }
 

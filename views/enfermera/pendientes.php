@@ -98,7 +98,7 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
         </div>
 
         <div class="col-12">
-            <div class="card shadow-sm">
+            <div class="card shadow-sm" id="medicamentos-por-aplicar">
                 <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
                     <strong><i class="bi bi-clipboard2-pulse me-2"></i>Medicamentos e insumos por aplicar (<?= count($ordenesPendientes) ?>)</strong>
                     <a href="index.php?action=inventario" class="btn btn-sm btn-outline-primary">Ver inventario</a>

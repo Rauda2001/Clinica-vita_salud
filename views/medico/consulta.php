@@ -57,32 +57,23 @@
                 <div class="card bg-light mb-4">
                     <div class="card-header fw-bold">Medicamentos, sueros o insumos para aplicar en clínica</div>
                     <div class="card-body">
-                        <?php if ($inventario): ?>
-                            <label for="buscar_producto_clinica" class="form-label">Buscar medicamento o insumo</label>
-                            <input type="search" id="buscar_producto_clinica" class="form-control mb-3"
-                                   placeholder="Escribe el nombre o la categoría..." autocomplete="off">
-                            <div class="table-responsive">
-                                <table class="table table-sm align-middle mb-3">
-                                    <thead><tr><th>Asignar</th><th>Producto</th><th>Disponible</th><th>Cantidad</th></tr></thead>
-                                    <tbody id="productos_clinica">
-                                    <?php foreach ($inventario as $producto): ?>
-                                        <tr class="producto-clinica" data-busqueda="<?= htmlspecialchars($producto['nombre'] . ' ' . $producto['categoria'], ENT_QUOTES, 'UTF-8') ?>">
-                                            <td><input class="form-check-input" type="checkbox" name="producto_id[]" value="<?= (int)$producto['id'] ?>" aria-label="Asignar <?= htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8') ?>"></td>
-                                            <td><?= htmlspecialchars($producto['nombre'], ENT_QUOTES, 'UTF-8') ?> <small class="text-muted">(<?= htmlspecialchars($producto['categoria'], ENT_QUOTES, 'UTF-8') ?>)</small></td>
-                                            <td><?= htmlspecialchars($producto['stock'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($producto['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></td>
-                                            <td><input class="form-control form-control-sm" style="max-width: 120px" type="number" name="cantidad[<?= (int)$producto['id'] ?>]" min="0.01" step="0.01" value="1"></td>
-                                        </tr>
-                                    <?php endforeach; ?>
-                                    <tr id="sin_productos_coincidentes" hidden><td colspan="4" class="text-center text-muted">No hay medicamentos o insumos que coincidan con la búsqueda.</td></tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <label class="form-label">Indicaciones de aplicación</label>
-                            <input type="text" name="indicaciones_med" class="form-control" maxlength="500" placeholder="Ej.: aplicar por vía indicada y registrar respuesta">
-                            <small class="text-muted">El stock se descuenta cuando enfermería registra el despacho o aplicación.</small>
-                        <?php else: ?>
-                            <p class="text-muted mb-0">No hay productos activos con existencia disponible.</p>
-                        <?php endif; ?>
+                        <label for="buscar_producto_clinica" class="form-label">Buscar medicamento o insumo</label>
+                        <input type="search" id="buscar_producto_clinica" class="form-control mb-2"
+                               placeholder="Escribe al menos 2 letras del nombre o categoría..." autocomplete="off">
+                        <div id="resultados_productos_clinica" class="mb-3" aria-live="polite">
+                            <small class="text-muted">Busca un producto para consultar sus existencias.</small>
+                        </div>
+
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <strong>Productos seleccionados</strong>
+                            <span id="contador_productos_clinica" class="badge bg-primary">0</span>
+                        </div>
+                        <div id="seleccion_productos_clinica" class="list-group mb-3">
+                            <small class="text-muted px-1">Todavía no se han agregado productos.</small>
+                        </div>
+                        <label class="form-label">Indicaciones de aplicación</label>
+                        <input type="text" name="indicaciones_med" class="form-control" maxlength="500" placeholder="Ej.: aplicar por vía indicada y registrar respuesta">
+                        <small class="text-muted">El stock se descuenta cuando enfermería registra el despacho o aplicación.</small>
                     </div>
                 </div>
                 <div class="mb-4">
@@ -100,23 +91,182 @@
 <script>
 document.addEventListener('DOMContentLoaded', function() {
     const buscador = document.getElementById('buscar_producto_clinica');
-    const filas = document.querySelectorAll('.producto-clinica');
-    const filaSinCoincidencias = document.getElementById('sin_productos_coincidentes');
+    const resultados = document.getElementById('resultados_productos_clinica');
+    const seleccion = document.getElementById('seleccion_productos_clinica');
+    const contador = document.getElementById('contador_productos_clinica');
+    const formulario = buscador ? buscador.closest('form') : null;
+    if (!buscador || !resultados || !seleccion || !contador || !formulario) return;
 
-    if (!buscador || !filaSinCoincidencias) return;
+    const productosSeleccionados = new Map();
+    let temporizador;
+    let solicitud;
+
+    function crearMensaje(contenedor, mensaje, clase) {
+        const elemento = document.createElement('small');
+        elemento.className = 'd-block py-1 ' + (clase || 'text-muted');
+        elemento.textContent = mensaje;
+        contenedor.replaceChildren(elemento);
+    }
+
+    function renderizarSeleccion() {
+        seleccion.replaceChildren();
+        contador.textContent = String(productosSeleccionados.size);
+        if (productosSeleccionados.size === 0) {
+            crearMensaje(seleccion, 'Todavía no se han agregado productos.');
+            return;
+        }
+
+        productosSeleccionados.forEach(function(producto) {
+            const fila = document.createElement('div');
+            fila.className = 'list-group-item d-flex flex-wrap justify-content-between align-items-center gap-3';
+
+            const informacion = document.createElement('div');
+            const nombre = document.createElement('strong');
+            nombre.textContent = producto.nombre;
+            const existencia = document.createElement('small');
+            existencia.className = 'd-block text-muted';
+            existencia.textContent = 'Disponible: ' + producto.stock + ' ' + producto.unidad_medida;
+            informacion.append(nombre, existencia);
+
+            const controles = document.createElement('div');
+            controles.className = 'd-flex align-items-center gap-2';
+            const cantidad = document.createElement('input');
+            cantidad.type = 'number';
+            cantidad.className = 'form-control form-control-sm';
+            cantidad.style.maxWidth = '115px';
+            cantidad.min = '0.01';
+            cantidad.max = String(producto.stock);
+            cantidad.step = '0.01';
+            cantidad.value = producto.cantidad;
+            cantidad.setAttribute('aria-label', 'Cantidad para ' + producto.nombre);
+            cantidad.addEventListener('input', function() {
+                producto.cantidad = this.value;
+            });
+
+            const ocultoProducto = document.createElement('input');
+            ocultoProducto.type = 'hidden';
+            ocultoProducto.name = 'producto_id[]';
+            ocultoProducto.value = producto.id;
+            const ocultoCantidad = document.createElement('input');
+            ocultoCantidad.type = 'hidden';
+            ocultoCantidad.name = 'cantidad[' + producto.id + ']';
+            cantidad.addEventListener('input', function() {
+                ocultoCantidad.value = this.value;
+            });
+            ocultoCantidad.value = producto.cantidad;
+
+            const quitar = document.createElement('button');
+            quitar.type = 'button';
+            quitar.className = 'btn btn-sm btn-outline-danger';
+            quitar.textContent = 'Quitar';
+            quitar.setAttribute('aria-label', 'Quitar ' + producto.nombre);
+            quitar.addEventListener('click', function() {
+                productosSeleccionados.delete(String(producto.id));
+                renderizarSeleccion();
+                renderizarResultados(productosActuales);
+            });
+
+            controles.append(cantidad, quitar, ocultoProducto, ocultoCantidad);
+            fila.append(informacion, controles);
+            seleccion.appendChild(fila);
+        });
+    }
+
+    let productosActuales = [];
+    function renderizarResultados(productos) {
+        productosActuales = productos;
+        resultados.replaceChildren();
+        if (productos.length === 0) {
+            crearMensaje(resultados, 'No hay coincidencias con existencia disponible.');
+            return;
+        }
+
+        productos.forEach(function(producto) {
+            const id = String(producto.id);
+            const fila = document.createElement('button');
+            fila.type = 'button';
+            fila.className = 'list-group-item list-group-item-action d-flex flex-wrap justify-content-between align-items-center gap-2 text-start rounded mb-2';
+            fila.setAttribute('aria-pressed', productosSeleccionados.has(id) ? 'true' : 'false');
+            if (productosSeleccionados.has(id)) fila.classList.add('active');
+
+            const informacion = document.createElement('div');
+            const nombre = document.createElement('strong');
+            nombre.textContent = producto.nombre;
+            const detalle = document.createElement('small');
+            detalle.className = 'd-block text-muted';
+            if (productosSeleccionados.has(id)) detalle.classList.add('text-white');
+            detalle.textContent = producto.categoria + ' · Disponible: ' + producto.stock + ' ' + producto.unidad_medida;
+            informacion.append(nombre, detalle);
+
+            const estado = document.createElement('span');
+            estado.className = 'small fw-semibold';
+            estado.textContent = productosSeleccionados.has(id) ? '✓ Seleccionado' : 'Seleccionar';
+
+            fila.addEventListener('click', function() {
+                if (productosSeleccionados.has(id)) {
+                    productosSeleccionados.delete(id);
+                } else {
+                    productosSeleccionados.set(id, {
+                        id: producto.id,
+                        nombre: producto.nombre,
+                        categoria: producto.categoria,
+                        unidad_medida: producto.unidad_medida,
+                        stock: Number(producto.stock),
+                        cantidad: '1'
+                    });
+                }
+                renderizarSeleccion();
+                renderizarResultados(productosActuales);
+            });
+            fila.append(informacion, estado);
+            resultados.appendChild(fila);
+        });
+    }
 
     buscador.addEventListener('input', function() {
-        const termino = this.value.trim().toLocaleLowerCase();
-        let coincidencias = 0;
+        const termino = this.value.trim();
+        window.clearTimeout(temporizador);
+        if (solicitud) solicitud.abort();
+        if (termino.length < 2) {
+            crearMensaje(resultados, 'Escribe al menos 2 letras para buscar productos.');
+            return;
+        }
 
-        filas.forEach(function(fila) {
-            const texto = fila.dataset.busqueda.toLocaleLowerCase();
-            const coincide = texto.includes(termino);
-            fila.hidden = !coincide;
-            if (coincide) coincidencias++;
+        temporizador = window.setTimeout(function() {
+            solicitud = new AbortController();
+            fetch('index.php?action=buscar_inventario_consulta&q=' + encodeURIComponent(termino), {
+                headers: { 'Accept': 'application/json' },
+                signal: solicitud.signal
+            })
+            .then(function(response) {
+                if (!response.ok) throw new Error('No fue posible buscar productos.');
+                return response.json();
+            })
+            .then(function(productos) {
+                if (!Array.isArray(productos)) throw new Error(productos.error || 'Respuesta no válida del servidor.');
+                renderizarResultados(productos);
+            })
+            .catch(function(error) {
+                if (error.name !== 'AbortError') {
+                    crearMensaje(resultados, 'Ocurrió un error al buscar. Intenta de nuevo.', 'text-danger');
+                    console.error('Error al buscar productos:', error);
+                }
+            });
+        }, 250);
+    });
+
+    formulario.addEventListener('submit', function(event) {
+        let seleccionInvalida = false;
+        productosSeleccionados.forEach(function(producto) {
+            const cantidad = Number(producto.cantidad);
+            if (!Number.isFinite(cantidad) || cantidad <= 0 || cantidad > producto.stock) {
+                seleccionInvalida = true;
+            }
         });
-
-        filaSinCoincidencias.hidden = coincidencias > 0;
+        if (seleccionInvalida) {
+            event.preventDefault();
+            window.alert('Verifica que la cantidad de cada producto sea mayor que cero y no supere la existencia disponible.');
+        }
     });
 });
 </script>

@@ -59,6 +59,9 @@ try {
         case 'atender':
             (new ConsultaController())->atender();
             break;
+        case 'buscar_inventario_consulta':
+            (new ConsultaController())->buscarInventario();
+            break;
         case 'guardar_consulta':
             (new ConsultaController())->guardar();
             break;

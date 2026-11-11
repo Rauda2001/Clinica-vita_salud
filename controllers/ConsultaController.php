@@ -32,11 +32,48 @@ class ConsultaController {
             throw new RuntimeException('La cita no existe, no está en su agenda o ya fue atendida.');
         }
 
-        $stmt = $db->prepare("SELECT id, nombre, categoria, unidad_medida, stock FROM inventario WHERE activo = 1 AND stock > 0 ORDER BY nombre");
-        $stmt->execute();
-        $inventario = $stmt->fetchAll();
-
         require __DIR__ . '/../views/medico/consulta.php';
+    }
+
+    public function buscarInventario() {
+        Security::checkRole(['Medico']);
+        header('Content-Type: application/json; charset=utf-8');
+
+        $termino = $_GET['q'] ?? '';
+        if (!is_string($termino)) {
+            http_response_code(400);
+            echo json_encode(['error' => 'La búsqueda no es válida.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        $termino = trim($termino);
+        if (strlen($termino) < 2) {
+            echo json_encode([], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+        if (strlen($termino) > 100) {
+            http_response_code(400);
+            echo json_encode(['error' => 'La búsqueda no debe superar 100 caracteres.'], JSON_UNESCAPED_UNICODE);
+            return;
+        }
+
+        try {
+            $stmt = $this->db()->prepare(
+                "SELECT id, nombre, categoria, unidad_medida, stock
+                 FROM inventario
+                 WHERE activo = 1 AND stock > 0
+                       AND (nombre LIKE ? OR categoria LIKE ?)
+                 ORDER BY nombre
+                 LIMIT 20"
+            );
+            $patron = '%' . $termino . '%';
+            $stmt->execute([$patron, $patron]);
+            echo json_encode($stmt->fetchAll(), JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+        } catch (PDOException $e) {
+            error_log('VitaSalud inventory search failure: ' . $e->getMessage());
+            http_response_code(500);
+            echo json_encode(['error' => 'No fue posible buscar productos. Intente de nuevo.'], JSON_UNESCAPED_UNICODE);
+        }
     }
 
     public function guardar() {
@@ -75,7 +112,7 @@ class ConsultaController {
         foreach ($productoIds as $productoId) {
             $productoId = filter_var($productoId, FILTER_VALIDATE_INT);
             $cantidad = filter_var($cantidades[$productoId] ?? null, FILTER_VALIDATE_FLOAT);
-            if (!$productoId || $cantidad === false || $cantidad <= 0) {
+            if ($productoId === false || $productoId < 0 || $cantidad === false || $cantidad <= 0) {
                 throw new InvalidArgumentException('Cada producto seleccionado debe tener una cantidad mayor que cero.');
             }
             $ordenes[$productoId] = $cantidad;
