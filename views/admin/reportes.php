@@ -1,18 +1,17 @@
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
-        <h2 class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Panel administrativo</h2>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Panel principal</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+        <h2 class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Panel principal</h2>
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-md-4">
+        <div class="col-12 col-md-4">
             <div class="card shadow-sm border-0 h-100"><div class="card-body">
                 <div class="text-muted">Pacientes atendidos hoy</div>
                 <div class="display-5 fw-bold text-primary"><?= (int)$atendidosTotal ?></div>
             </div></div>
         </div>
-        <div class="col-md-8">
+        <div class="col-12 col-md-8">
             <div class="card shadow-sm border-0 h-100"><div class="card-header fw-bold">Consultas por médico · hoy</div>
                 <div class="card-body p-0"><div class="table-responsive">
                     <table class="table table-striped mb-0"><thead><tr><th>Médico</th><th class="text-end">Consultas</th></tr></thead><tbody>
@@ -25,7 +24,7 @@
     </div>
 
     <div class="row g-4">
-        <div class="col-lg-5">
+        <div class="col-12 col-lg-5">
             <div class="card shadow-sm">
                 <div class="card-header fw-bold text-danger"><i class="bi bi-exclamation-triangle me-2"></i>Productos con stock bajo (<?= count($productosBajos) ?>)</div>
                 <div class="table-responsive"><table class="table table-sm align-middle mb-0">
@@ -38,7 +37,7 @@
                     </tbody></table></div>
             </div>
         </div>
-        <div class="col-lg-7">
+        <div class="col-12 col-lg-7">
             <div class="card shadow-sm">
                 <div class="card-header fw-bold">Expedientes recientes · historial clínico</div>
                 <div class="table-responsive"><table class="table table-hover align-middle mb-0">

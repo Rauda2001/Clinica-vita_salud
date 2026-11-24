@@ -1,11 +1,24 @@
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <?php $csrfToken = Security::generateCSRFToken(); ?>
+<?php $modoEdicion = !empty($paciente['historial_id']); ?>
+<?php $indicacionesConsulta = $modoEdicion && !empty($productosIniciales) ? (string)($productosIniciales[0]['indicaciones'] ?? '') : ''; ?>
 
 <div class="container my-4">
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <h3 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-medical me-2"></i>Consulta médica</h3>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm">Regresar a la cola</a>
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+        <h3 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-medical me-2"></i><?= $modoEdicion ? 'Editar consulta médica' : 'Consulta médica' ?></h3>
+        <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm"><?= $modoEdicion ? 'Cancelar / Volver al panel' : 'Regresar a la cola' ?></a>
     </div>
+
+    <?php if ($modoEdicion && !empty($ordenesAplicadas)): ?>
+        <div class="alert alert-info" role="status">
+            Enfermería ya ejecutó una o más aplicaciones de esta consulta. Esas órdenes no se modificarán; puede editar los datos clínicos y agregar nuevas aplicaciones pendientes.
+            <ul class="mb-0 mt-2">
+                <?php foreach ($ordenesAplicadas as $ordenAplicada): ?>
+                    <li><?= htmlspecialchars($ordenAplicada['nombre'] . ' — ' . $ordenAplicada['cantidad'] . ' ' . $ordenAplicada['unidad_medida'], ENT_QUOTES, 'UTF-8') ?> (Aplicada)</li>
+                <?php endforeach; ?>
+            </ul>
+        </div>
+    <?php endif; ?>
 
     <div class="card border-info mb-4 shadow-sm">
         <div class="card-header bg-info text-white fw-bold d-flex justify-content-between align-items-center">
@@ -16,11 +29,11 @@
         </div>
         <div class="card-body">
             <div class="row mb-3">
-                <div class="col-md-6"><strong>Nombre:</strong> <?= htmlspecialchars($paciente['nombres'] . ' ' . $paciente['apellidos'], ENT_QUOTES, 'UTF-8') ?></div>
-                <div class="col-md-6"><strong>Expediente:</strong> <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="col-12 col-md-6"><strong>Nombre:</strong> <?= htmlspecialchars($paciente['nombres'] . ' ' . $paciente['apellidos'], ENT_QUOTES, 'UTF-8') ?></div>
+                <div class="col-12 col-md-6"><strong>Expediente:</strong> <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?></div>
             </div>
             <?php if (!$paciente['fecha_signos']): ?><div class="alert alert-warning py-2">Aún no se registran signos vitales para esta cita.</div><?php endif; ?>
-            <div class="row text-center g-2">
+            <div class="row row-cols-2 row-cols-sm-3 row-cols-lg-6 text-center g-2">
                 <div class="col"><small class="text-muted d-block">Presión</small><strong><?= htmlspecialchars($paciente['presion_arterial'] ?: 'N/D', ENT_QUOTES, 'UTF-8') ?></strong></div>
                 <div class="col"><small class="text-muted d-block">Temperatura</small><strong><?= htmlspecialchars($paciente['temperatura_c'] ?: 'N/D', ENT_QUOTES, 'UTF-8') ?><?= $paciente['temperatura_c'] ? ' °C' : '' ?></strong></div>
                 <div class="col"><small class="text-muted d-block">Peso</small><strong><?= htmlspecialchars($paciente['peso_kg'] ?: 'N/D', ENT_QUOTES, 'UTF-8') ?><?= $paciente['peso_kg'] ? ' kg' : '' ?></strong></div>
@@ -34,35 +47,58 @@
 
     <div class="card shadow-sm border-0">
         <div class="card-body">
-            <form action="index.php?action=guardar_consulta" method="POST">
+            <form action="index.php?action=<?= $modoEdicion ? 'guardar_edicion_consulta' : 'guardar_consulta' ?>" method="POST">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="cita_id" value="<?= (int)$paciente['cita_id'] ?>">
+                <?php if ($modoEdicion): ?>
+                    <input type="hidden" name="historial_id" value="<?= (int)$paciente['historial_id'] ?>">
+                <?php endif; ?>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Motivo de consulta *</label>
-                    <textarea name="motivo_consulta" class="form-control" rows="3" maxlength="4000" required></textarea>
+                    <textarea name="motivo_consulta" class="form-control" rows="3" maxlength="4000" placeholder="Ej.: Dolor de cabeza y fiebre desde hace 2 días..." required><?= htmlspecialchars($modoEdicion ? $motivoConsulta : '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Historia de la enfermedad actual</label>
+                    <textarea name="historia_enfermedad" class="form-control" rows="3" maxlength="4000" placeholder="Detalle de síntomas, tiempo de evolución y tratamientos previos..."><?= htmlspecialchars($modoEdicion ? ($paciente['historia_enfermedad'] ?? '') : '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Examen físico / Hallazgos clínicos</label>
+                    <textarea name="examen_fisico" class="form-control" rows="3" maxlength="4000" placeholder="Hallazgos relevantes durante la exploración física..."><?= htmlspecialchars($modoEdicion ? ($paciente['examen_fisico'] ?? '') : '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Alergias y antecedentes importantes</label>
+                    <textarea name="alergias_antecedentes" class="form-control" rows="3" maxlength="4000" placeholder="Ej.: Alérgico a penicilina, hipertenso, diabético... (Se guarda en el expediente del paciente)"><?= htmlspecialchars($paciente['alergias_antecedentes'] ?? '', ENT_QUOTES, 'UTF-8') ?></textarea>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Diagnóstico *</label>
-                    <textarea name="diagnostico" class="form-control" rows="3" maxlength="4000" required></textarea>
+                    <textarea name="diagnostico" class="form-control" rows="3" maxlength="4000" placeholder="Ej.: Infección respiratoria aguda..." required><?= htmlspecialchars($modoEdicion ? $paciente['diagnostico'] : '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label fw-bold">Órdenes de laboratorio / Exámenes</label>
+                    <textarea name="ordenes_laboratorio" class="form-control" rows="3" maxlength="4000" placeholder="Ej.: Hemograma completo, EGO, glucosa en ayunas, ultrasonografía..."><?= htmlspecialchars($modoEdicion ? ($paciente['ordenes_laboratorio'] ?? '') : '', ENT_QUOTES, 'UTF-8') ?></textarea>
                 </div>
                 <div class="mb-3">
                     <label class="form-label fw-bold">Tratamiento y plan</label>
-                    <textarea name="tratamiento" class="form-control" rows="3" maxlength="4000"></textarea>
+                    <textarea name="tratamiento" class="form-control" rows="3" maxlength="4000" placeholder="Ej.: Reposo, hidratación y control en 5 días..."><?= htmlspecialchars($modoEdicion ? $paciente['tratamiento'] : '', ENT_QUOTES, 'UTF-8') ?></textarea>
                 </div>
                 <div class="mb-4">
                     <label class="form-label fw-bold">Receta externa / indicaciones farmacológicas</label>
-                    <textarea name="receta" class="form-control" rows="2" maxlength="4000" placeholder="Medicamentos indicados que no se despachan del inventario de la clínica"></textarea>
+                    <textarea name="receta" class="form-control" rows="2" maxlength="4000" placeholder="Ej.: Paracetamol 500 mg, 1 tableta cada 8 horas por 3 días. Solo medicamentos externos."><?= htmlspecialchars($modoEdicion ? $recetaTexto : '', ENT_QUOTES, 'UTF-8') ?></textarea>
                 </div>
 
                 <div class="card bg-light mb-4">
                     <div class="card-header fw-bold">Medicamentos, sueros o insumos para aplicar en clínica</div>
                     <div class="card-body">
+                        <?php if ($modoEdicion && !empty($ordenesAplicadas)): ?>
+                            <p class="small text-muted">Las aplicaciones ya ejecutadas se muestran arriba y se conservarán sin cambios.</p>
+                        <?php endif; ?>
                         <label for="buscar_producto_clinica" class="form-label">Buscar medicamento o insumo</label>
                         <input type="search" id="buscar_producto_clinica" class="form-control mb-2"
                                placeholder="Escribe al menos 2 letras del nombre o categoría..." autocomplete="off">
-                        <div id="resultados_productos_clinica" class="mb-3" aria-live="polite">
+                        <div id="resultados_productos_clinica" class="mb-1" aria-live="polite">
                             <small class="text-muted">Busca un producto para consultar sus existencias.</small>
                         </div>
+                        <small class="text-muted d-block mb-3">Los productos sin existencias se muestran como referencia y no pueden agregarse a la aplicación.</small>
 
                         <div class="d-flex justify-content-between align-items-center mb-2">
                             <strong>Productos seleccionados</strong>
@@ -72,17 +108,17 @@
                             <small class="text-muted px-1">Todavía no se han agregado productos.</small>
                         </div>
                         <label class="form-label">Indicaciones de aplicación</label>
-                        <input type="text" name="indicaciones_med" class="form-control" maxlength="500" placeholder="Ej.: aplicar por vía indicada y registrar respuesta">
-                        <small class="text-muted">El stock se descuenta cuando enfermería registra el despacho o aplicación.</small>
+                        <input type="text" name="indicaciones_med" class="form-control" maxlength="500" placeholder="Ej.: aplicar por vía indicada y registrar respuesta" value="<?= htmlspecialchars($indicacionesConsulta, ENT_QUOTES, 'UTF-8') ?>">
+                        <small class="text-muted">Las existencias se descuentan manualmente desde Salida de inventario.</small>
                     </div>
                 </div>
                 <div class="mb-4">
                     <label class="form-label fw-bold">Próxima cita (opcional)</label>
-                    <input type="date" name="proxima_cita" class="form-control" min="<?= htmlspecialchars(date('Y-m-d'), ENT_QUOTES, 'UTF-8') ?>">
+                    <input type="date" name="proxima_cita" class="form-control" <?= $modoEdicion ? '' : 'min="' . htmlspecialchars(date('Y-m-d'), ENT_QUOTES, 'UTF-8') . '"' ?> value="<?= htmlspecialchars($modoEdicion ? ($proximaCita ?? '') : '', ENT_QUOTES, 'UTF-8') ?>">
                     <small class="text-muted">Enfermería asignará la hora y aparecerá como pendiente en su panel.</small>
                 </div>
                 <button type="submit" class="btn btn-success btn-lg w-100 fw-bold">
-                    <i class="bi bi-check-circle-fill me-2"></i>Finalizar consulta e imprimir resumen
+                    <i class="bi bi-check-circle-fill me-2"></i><?= $modoEdicion ? 'Guardar cambios e imprimir resumen' : 'Finalizar consulta e imprimir resumen' ?>
                 </button>
             </form>
         </div>
@@ -98,6 +134,7 @@ document.addEventListener('DOMContentLoaded', function() {
     if (!buscador || !resultados || !seleccion || !contador || !formulario) return;
 
     const productosSeleccionados = new Map();
+    const productosIniciales = <?= json_encode($productosIniciales ?? [], JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_UNESCAPED_UNICODE) ?: '[]' ?>;
     let temporizador;
     let solicitud;
 
@@ -135,7 +172,7 @@ document.addEventListener('DOMContentLoaded', function() {
             cantidad.className = 'form-control form-control-sm';
             cantidad.style.maxWidth = '115px';
             cantidad.min = '0.01';
-            cantidad.max = String(producto.stock);
+            cantidad.max = String(producto.stock + (producto.existente ? producto.cantidadInicial : 0));
             cantidad.step = '0.01';
             cantidad.value = producto.cantidad;
             cantidad.setAttribute('aria-label', 'Cantidad para ' + producto.nombre);
@@ -172,39 +209,64 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     }
 
+    productosIniciales.forEach(function(producto) {
+        const id = String(producto.id);
+        const cantidad = String(producto.cantidad);
+        productosSeleccionados.set(id, {
+            id: Number(producto.id),
+            nombre: producto.nombre,
+            categoria: producto.categoria,
+            unidad_medida: producto.unidad_medida,
+            stock: Number(producto.stock),
+            cantidad: cantidad,
+            cantidadInicial: Number(cantidad),
+            existente: true
+        });
+    });
+
     let productosActuales = [];
+    renderizarSeleccion();
     function renderizarResultados(productos) {
         productosActuales = productos;
         resultados.replaceChildren();
         if (productos.length === 0) {
-            crearMensaje(resultados, 'No hay coincidencias con existencia disponible.');
+            crearMensaje(resultados, 'No se encontraron productos con ese nombre o categoría.');
             return;
         }
 
         productos.forEach(function(producto) {
             const id = String(producto.id);
+            const sinExistencia = Number(producto.stock) <= 0;
             const fila = document.createElement('button');
             fila.type = 'button';
             fila.className = 'list-group-item list-group-item-action d-flex flex-wrap justify-content-between align-items-center gap-2 text-start rounded mb-2';
             fila.setAttribute('aria-pressed', productosSeleccionados.has(id) ? 'true' : 'false');
+            if (sinExistencia) {
+                fila.disabled = true;
+                fila.classList.add('text-muted', 'bg-light');
+                fila.setAttribute('aria-label', producto.nombre + ', sin existencias disponibles');
+            }
             if (productosSeleccionados.has(id)) fila.classList.add('active');
 
             const informacion = document.createElement('div');
             const nombre = document.createElement('strong');
             nombre.textContent = producto.nombre;
             const detalle = document.createElement('small');
-            detalle.className = 'd-block text-muted';
-            if (productosSeleccionados.has(id)) detalle.classList.add('text-white');
-            detalle.textContent = producto.categoria + ' · Disponible: ' + producto.stock + ' ' + producto.unidad_medida;
+            detalle.className = 'd-block ' + (productosSeleccionados.has(id) ? 'text-white' : 'text-muted');
+            detalle.textContent = producto.categoria + ' · Existencia: ' + producto.stock + ' ' + producto.unidad_medida;
             informacion.append(nombre, detalle);
 
             const estado = document.createElement('span');
-            estado.className = 'small fw-semibold';
-            estado.textContent = productosSeleccionados.has(id) ? '✓ Seleccionado' : 'Seleccionar';
+            estado.className = 'small fw-semibold ' + (sinExistencia ? 'text-danger' : '');
+            estado.textContent = sinExistencia
+                ? 'Sin existencias'
+                : (productosSeleccionados.has(id) ? '✓ Seleccionado' : 'Seleccionar');
 
             fila.addEventListener('click', function() {
                 if (productosSeleccionados.has(id)) {
                     productosSeleccionados.delete(id);
+                    renderizarSeleccion();
+                    renderizarResultados(productosActuales);
                 } else {
                     productosSeleccionados.set(id, {
                         id: producto.id,
@@ -212,11 +274,17 @@ document.addEventListener('DOMContentLoaded', function() {
                         categoria: producto.categoria,
                         unidad_medida: producto.unidad_medida,
                         stock: Number(producto.stock),
-                        cantidad: '1'
+                        cantidad: '1',
+                        cantidadInicial: 0,
+                        existente: false
                     });
+                    window.clearTimeout(temporizador);
+                    if (solicitud) solicitud.abort();
+                    buscador.value = '';
+                    productosActuales = [];
+                    crearMensaje(resultados, 'Busca otro producto para consultar sus existencias.');
+                    renderizarSeleccion();
                 }
-                renderizarSeleccion();
-                renderizarResultados(productosActuales);
             });
             fila.append(informacion, estado);
             resultados.appendChild(fila);
@@ -259,7 +327,8 @@ document.addEventListener('DOMContentLoaded', function() {
         let seleccionInvalida = false;
         productosSeleccionados.forEach(function(producto) {
             const cantidad = Number(producto.cantidad);
-            if (!Number.isFinite(cantidad) || cantidad <= 0 || cantidad > producto.stock) {
+            const maximo = producto.stock + (producto.existente ? producto.cantidadInicial : 0);
+            if (!Number.isFinite(cantidad) || cantidad <= 0 || cantidad > maximo) {
                 seleccionInvalida = true;
             }
         });

@@ -205,6 +205,33 @@ class CitaController {
         exit();
     }
 
+    public function cancelarCita() {
+        Security::checkRole(['Enfermera', 'Recepcion']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+            !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            throw new RuntimeException('Solicitud no válida o token de seguridad vencido.');
+        }
+
+        $citaId = filter_var($_POST['cita_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$citaId || $citaId < 1) {
+            throw new InvalidArgumentException('La cita seleccionada no es válida.');
+        }
+
+        $stmt = Database::getConnection()->prepare(
+            "UPDATE citas SET estado = 'Cancelada'
+             WHERE id = ? AND estado = 'Pendiente' AND tipo_ingreso = 'Citado'
+                   AND TIMESTAMP(fecha, hora) <= NOW()"
+        );
+        $stmt->execute([$citaId]);
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException('La cita ya no está pendiente o no ha llegado su horario.');
+        }
+
+        header('Location: index.php?action=dashboard&success=cita_cancelada');
+        exit();
+    }
+
     public function programarHora() {
         Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
         if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||

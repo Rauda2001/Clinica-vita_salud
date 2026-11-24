@@ -12,7 +12,7 @@ class UsuarioController {
              ORDER BY r.id, u.nombre, u.apellido"
         )->fetchAll();
         $roles = $db->query("SELECT id, nombre FROM roles ORDER BY id")->fetchAll();
-        $especialidades = $db->query("SELECT id, nombre FROM black_especialidades ORDER BY nombre")->fetchAll();
+        $especialidades = $db->query("SELECT id, nombre FROM especialidades ORDER BY nombre")->fetchAll();
         $csrfToken = Security::generateCSRFToken();
         require __DIR__ . '/../views/admin/usuarios.php';
     }
@@ -51,7 +51,7 @@ class UsuarioController {
             if (!$especialidadId || $jvpm === '' || strlen($jvpm) > 20 || strlen($telefono) > 20) {
                 throw new InvalidArgumentException('Para crear un médico, indique especialidad, JVPM y un teléfono válido.');
             }
-            $stmt = $db->prepare("SELECT id FROM black_especialidades WHERE id = ?");
+            $stmt = $db->prepare("SELECT id FROM especialidades WHERE id = ?");
             $stmt->execute([$especialidadId]);
             if (!$stmt->fetch()) {
                 throw new InvalidArgumentException('Seleccione una especialidad válida.');

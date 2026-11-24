@@ -1,4 +1,6 @@
 <?php
+date_default_timezone_set('America/El_Salvador');
+
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
@@ -14,6 +16,42 @@ require_once __DIR__ . '/../controllers/ReporteController.php';
 require_once __DIR__ . '/../controllers/UsuarioController.php';
 
 $action = $_GET['action'] ?? 'dashboard';
+$esSolicitudAjax = ($_SERVER['HTTP_X_BACKGROUND_REQUEST'] ?? '') === '1';
+$esRecargaAutomatica = ($_GET['background_refresh'] ?? '') === '1';
+$esSolicitudEnSegundoPlano = $esSolicitudAjax || $esRecargaAutomatica;
+
+if (isset($_SESSION['usuario_id'])) {
+    $ultimaActividad = (int)($_SESSION['last_activity'] ?? time());
+    if (time() - $ultimaActividad >= 600) {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $parametrosCookie = session_get_cookie_params();
+            setcookie(
+                session_name(),
+                '',
+                time() - 42000,
+                $parametrosCookie['path'],
+                $parametrosCookie['domain'],
+                $parametrosCookie['secure'],
+                $parametrosCookie['httponly']
+            );
+        }
+        session_destroy();
+
+        if ($esSolicitudAjax) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => 'La sesión expiró por inactividad.']);
+        } else {
+            header('Location: index.php?action=login&error=session_expired');
+        }
+        exit();
+    }
+
+    if (!$esSolicitudEnSegundoPlano) {
+        $_SESSION['last_activity'] = time();
+    }
+}
 
 try {
     switch ($action) {
@@ -23,6 +61,9 @@ try {
         case 'logout':
             (new AuthController())->logout();
             break;
+        case 'actividad_sesion':
+            (new AuthController())->registrarActividad();
+            break;
         case 'dashboard':
             $role = $_SESSION['usuario_rol'] ?? $_SESSION['rol'] ?? null;
             if ((string)$role === '1' || strtolower((string)$role) === 'administrador') {
@@ -30,6 +71,12 @@ try {
             } else {
                 (new PacienteController())->index();
             }
+            break;
+        case 'cola_medico_ajax':
+            (new PacienteController())->colaMedicoAjax();
+            break;
+        case 'retirar_paciente_cola':
+            (new PacienteController())->retirarPacienteCola();
             break;
         case 'nuevo_expediente':
             (new PacienteController())->nuevoExpediente();
@@ -53,17 +100,29 @@ try {
         case 'guardar_triaje':
             (new CitaController())->guardarTriaje();
             break;
+        case 'cancelar_cita':
+            (new CitaController())->cancelarCita();
+            break;
         case 'programar_hora_cita':
             (new CitaController())->programarHora();
             break;
         case 'atender':
             (new ConsultaController())->atender();
             break;
+        case 'editar_consulta':
+            (new ConsultaController())->editar();
+            break;
+        case 'consultas_atendidas':
+            (new ConsultaController())->consultasAtendidasHoy();
+            break;
         case 'buscar_inventario_consulta':
             (new ConsultaController())->buscarInventario();
             break;
         case 'guardar_consulta':
             (new ConsultaController())->guardar();
+            break;
+        case 'guardar_edicion_consulta':
+            (new ConsultaController())->guardarEdicion();
             break;
         case 'historial':
             (new ConsultaController())->historial();
@@ -80,6 +139,9 @@ try {
         case 'imprimir_entrada_inventario':
             (new InventarioController())->imprimirEntrada();
             break;
+        case 'imprimir_salida_inventario':
+            (new InventarioController())->imprimirSalida();
+            break;
         case 'imprimir_inventario_bajo':
             (new InventarioController())->imprimirInventarioBajo();
             break;
@@ -88,6 +150,9 @@ try {
             break;
         case 'registrar_entrada_inventario':
             (new InventarioController())->registrarEntrada();
+            break;
+        case 'registrar_salida_inventario':
+            (new InventarioController())->registrarSalida();
             break;
         case 'despachar_producto':
             (new InventarioController())->despachar();

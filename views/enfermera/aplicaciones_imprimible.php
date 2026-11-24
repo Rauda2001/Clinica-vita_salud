@@ -5,9 +5,9 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Solicitud de aplicación - <?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="icon" type="image/png" href="../imagen/logo.png">
+    <link rel="icon" type="image/jpeg" href="imagen/logo.jpeg">
     <style>
         @page { size: 80mm 140mm; margin: 0; }
         * { box-sizing: border-box; }
@@ -44,7 +44,7 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
     <p class="notice no-print">En la vista de impresión, confirma papel de 80 mm y desactiva los encabezados y pies del navegador si aparecen.</p>
 
     <main class="ticket">
-        <div class="brand"><img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz"></div>
+        <div class="brand"><img class="brand-logo" src="imagen/logo.jpeg" alt="Clínica Vita-Salud"></div>
         <h1>Solicitud de aplicación</h1>
         <div class="ticket-meta">Emitido: <?= htmlspecialchars(date('d/m/Y H:i'), ENT_QUOTES, 'UTF-8') ?></div>
         <div class="patient">
@@ -56,7 +56,7 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
         <h2>Medicamentos e insumos indicados</h2>
         <?php foreach ($ordenes as $orden): ?>
             <section class="order">
-                <span class="check" aria-hidden="true"><?= $orden['estado'] === 'Despachado' ? '✓' : '' ?></span>
+                <span class="check" aria-hidden="true"><?= in_array($orden['estado'], ['Aplicada', 'Despachado'], true) ? '✓' : '' ?></span>
                 <div>
                     <strong class="product"><?= htmlspecialchars($orden['producto'], ENT_QUOTES, 'UTF-8') ?></strong>
                     <div class="details">
@@ -67,7 +67,7 @@ $nombrePaciente = $paciente['nombres'] . ' ' . $paciente['apellidos'];
                         <div class="details"><strong>Indicaciones:</strong> <?= htmlspecialchars($orden['indicaciones'], ENT_QUOTES, 'UTF-8') ?></div>
                     <?php endif; ?>
                     <div class="details">
-                        <strong>Estado:</strong> <?= $orden['estado'] === 'Despachado' ? 'Aplicada' : 'Pendiente' ?>
+                        <strong>Estado:</strong> <?= in_array($orden['estado'], ['Aplicada', 'Despachado'], true) ? 'Aplicada' : 'Pendiente' ?>
                         <?php if ($orden['despachado_en']): ?>
                             · <?= htmlspecialchars(date('d/m/Y H:i', strtotime($orden['despachado_en'])), ENT_QUOTES, 'UTF-8') ?>
                         <?php endif; ?>

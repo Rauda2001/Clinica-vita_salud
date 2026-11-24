@@ -16,7 +16,7 @@ class Cita {
         return $this->db->query("SELECT m.id, CONCAT('Dr(a). ', u.nombre, ' ', u.apellido) as nombre, e.nombre as especialidad 
                                  FROM medicos m 
                                  JOIN usuarios u ON m.usuario_id = u.id
-                                 JOIN Black_especialidades e ON m.especialidad_id = e.id WHERE u.activo = 1")->fetchAll();
+                                 JOIN especialidades e ON m.especialidad_id = e.id WHERE u.activo = 1")->fetchAll();
     }
 
     public function insertarCitaDirecta($paciente_id, $medico_id, $tipo) {

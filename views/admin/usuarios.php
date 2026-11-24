@@ -19,32 +19,47 @@
     <?php if (isset($_GET['status_updated']) && in_array($_GET['status_updated'], ['0', '1'], true)): ?>
         <div class="alert alert-success"><?= $_GET['status_updated'] === '1' ? 'La cuenta se reactivó.' : 'La cuenta se desactivó y sus registros se conservaron.' ?></div>
     <?php endif; ?>
+    <?php $mostrarActualizacion = isset($_GET['name_updated']) || isset($_GET['password_updated']) || isset($_GET['status_updated']) || ($_GET['tab'] ?? '') === 'actualizar'; ?>
+    <ul class="nav nav-pills gap-2 mb-4" id="usuarios-tabs" role="tablist">
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $mostrarActualizacion ? '' : 'active' ?>" id="crear-tab" data-bs-toggle="pill" data-bs-target="#crear-panel" type="button" role="tab" aria-controls="crear-panel" aria-selected="<?= $mostrarActualizacion ? 'false' : 'true' ?>">
+                <i class="bi bi-person-plus me-1"></i>Crear usuarios
+            </button>
+        </li>
+        <li class="nav-item" role="presentation">
+            <button class="nav-link <?= $mostrarActualizacion ? 'active' : '' ?>" id="actualizar-tab" data-bs-toggle="pill" data-bs-target="#actualizar-panel" type="button" role="tab" aria-controls="actualizar-panel" aria-selected="<?= $mostrarActualizacion ? 'true' : 'false' ?>">
+                <i class="bi bi-person-gear me-1"></i>Actualizar usuarios existentes
+            </button>
+        </li>
+    </ul>
+    <div class="tab-content">
+        <div class="tab-pane fade <?= $mostrarActualizacion ? '' : 'show active' ?>" id="crear-panel" role="tabpanel" aria-labelledby="crear-tab" tabindex="0">
     <div class="card border-0 shadow-sm mb-4">
         <div class="card-header bg-white py-3"><strong><i class="bi bi-person-plus text-primary me-2"></i>Crear usuario nuevo</strong></div>
         <div class="card-body">
             <form action="index.php?action=crear_usuario" method="POST" class="row g-3">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
-                <div class="col-md-4">
+                <div class="col-12 col-md-4">
                     <label class="form-label" for="nuevo-username">Nombre de usuario</label>
                     <input class="form-control" id="nuevo-username" name="username" maxlength="50" pattern="[A-Za-z0-9._-]{3,50}" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-12 col-md-4">
                     <label class="form-label" for="nuevo-nombre">Nombre</label>
                     <input class="form-control" id="nuevo-nombre" name="nombre" maxlength="100" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-12 col-md-4">
                     <label class="form-label" for="nuevo-apellido">Apellido</label>
                     <input class="form-control" id="nuevo-apellido" name="apellido" maxlength="100" required>
                 </div>
-                <div class="col-md-6">
+                <div class="col-12 col-md-6">
                     <label class="form-label" for="nuevo-password">Contraseña (mínimo 8 caracteres)</label>
                     <input class="form-control" id="nuevo-password" type="password" name="password" minlength="8" autocomplete="new-password" required>
                 </div>
-                <div class="col-md-6">
+                <div class="col-12 col-md-6">
                     <label class="form-label" for="confirmar-password">Repetir contraseña</label>
                     <input class="form-control" id="confirmar-password" type="password" name="password_confirm" minlength="8" autocomplete="new-password" required>
                 </div>
-                <div class="col-md-4">
+                <div class="col-12 col-md-4">
                     <label class="form-label" for="nuevo-rol">Rol</label>
                     <select class="form-select" id="nuevo-rol" name="rol_id" required>
                         <option value="">Seleccione un rol</option>
@@ -53,7 +68,7 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="col-md-4 campos-medico d-none">
+                <div class="col-12 col-md-4 campos-medico d-none">
                     <label class="form-label" for="nueva-especialidad">Especialidad</label>
                     <select class="form-select campo-especialidad" id="nueva-especialidad" name="especialidad_id">
                         <option value="">Seleccione especialidad</option>
@@ -62,11 +77,11 @@
                         <?php endforeach; ?>
                     </select>
                 </div>
-                <div class="col-md-4 campos-medico d-none">
+                <div class="col-12 col-md-4 campos-medico d-none">
                     <label class="form-label" for="nuevo-jvpm">JVPM</label>
                     <input class="form-control campo-jvpm" id="nuevo-jvpm" name="jvpm" maxlength="20">
                 </div>
-                <div class="col-md-4 campos-medico d-none">
+                <div class="col-12 col-md-4 campos-medico d-none">
                     <label class="form-label" for="nuevo-telefono">Teléfono</label>
                     <input class="form-control" id="nuevo-telefono" name="telefono" maxlength="20">
                 </div>
@@ -74,6 +89,8 @@
             </form>
         </div>
     </div>
+        </div>
+        <div class="tab-pane fade <?= $mostrarActualizacion ? 'show active' : '' ?>" id="actualizar-panel" role="tabpanel" aria-labelledby="actualizar-tab" tabindex="0">
     <div class="card border-0 shadow-sm">
         <div class="card-header bg-white py-3 d-flex flex-wrap justify-content-between align-items-center gap-2">
             <strong><i class="bi bi-person-lines-fill text-primary me-2"></i>Cuentas registradas</strong>
@@ -129,6 +146,8 @@
                 <?php if (!$usuarios): ?><tr><td colspan="6" class="text-center text-muted py-4">No hay usuarios registrados.</td></tr><?php endif; ?>
                 </tbody>
             </table>
+        </div>
+    </div>
         </div>
     </div>
 </div>

@@ -2,9 +2,9 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrada de suministros - <?= htmlspecialchars($entrada['numero_factura'], ENT_QUOTES, 'UTF-8') ?></title>
-    <link rel="icon" type="image/png" href="../imagen/logo.png">
+    <link rel="icon" type="image/jpeg" href="imagen/logo.jpeg">
     <style>
         @page { size: letter; margin: 15mm; }
         * { box-sizing: border-box; }
@@ -30,6 +30,7 @@
         .products-heading { display: flex; justify-content: space-between; align-items: end; gap: 12px; margin: 26px 0 10px; }
         .products-count { color: #61798d; font-size: 12px; white-space: nowrap; }
         table { width: 100%; border-collapse: collapse; }
+        .table-responsive { overflow-x: auto; }
         th, td { padding: 11px 12px; border: 1px solid #d4e0e9; text-align: left; }
         th { background: #eaf2f8; color: #174a70; font-size: 10px; letter-spacing: .05em; text-transform: uppercase; }
         td { color: #243746; }
@@ -43,6 +44,7 @@
             body { width: 100%; max-width: none; margin: 0; padding: 0; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
             .no-print { display: none !important; }
             .brand, .meta, .products-heading, tr, .comment, .footer { break-inside: avoid; }
+            .table-responsive { overflow: visible; }
         }
         @media (max-width: 600px) {
             body { margin: 0; padding: 18px; }
@@ -62,7 +64,7 @@
     </div>
     <header class="brand">
         <div>
-            <img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
+            <img class="brand-logo" src="imagen/logo.jpeg" alt="Clínica Vita-Salud">
             <div class="brand-subtitle">Clínica Metalío </div>
         </div>
         <div class="brand-type">Comprobante de ingreso<span class="brand-number">#<?= (int)$entrada['id'] ?></span></div>
@@ -96,6 +98,7 @@
             <h2>Productos recibidos</h2>
             <span class="products-count"><?= count($productosEntrada) ?> <?= count($productosEntrada) === 1 ? 'producto' : 'productos' ?> en este ingreso</span>
         </div>
+        <div class="table-responsive">
         <table>
             <thead>
                 <tr><th>#</th><th>Producto</th><th class="quantity">Cantidad recibida</th></tr>
@@ -110,13 +113,14 @@
             <?php endforeach; ?>
             </tbody>
         </table>
+        </div>
 
         <?php if (trim((string)$entrada['comentario']) !== ''): ?>
             <div class="comment"><span class="comment-label">Observaciones</span><?= nl2br(htmlspecialchars($entrada['comentario'], ENT_QUOTES, 'UTF-8')) ?></div>
         <?php endif; ?>
     </main>
     <footer class="footer">
-        <span>Documento generado desde el sistema VitaSalud.</span>
+        <span>Documento generado desde el sistema Vita-Salud.</span>
         <span>Ingreso #<?= (int)$entrada['id'] ?> · <?= htmlspecialchars(date('d/m/Y', strtotime($entrada['created_at'])), ENT_QUOTES, 'UTF-8') ?></span>
     </footer>
 </body>

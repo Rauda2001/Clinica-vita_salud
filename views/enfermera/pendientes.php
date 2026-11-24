@@ -15,7 +15,7 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <div>
             <h2 class="mb-1"><i class="bi bi-calendar2-check text-primary me-2"></i>Citas y aplicaciones pendientes</h2>
-            <p class="text-muted mb-0">Asigna hora a las citas de seguimiento y registra las aplicaciones indicadas por el médico.</p>
+            <p class="text-muted mb-0">Asigna hora a las citas de seguimiento y marca las aplicaciones indicadas por el médico. Esto no descuenta existencias; registra el consumo en Salida de inventario.</p>
         </div>
         <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
     </div>
@@ -25,14 +25,10 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
             Hora de la cita actualizada correctamente.
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
-    <?php elseif (($_GET['success'] ?? '') === 'despacho_realizado'): ?>
+    <?php elseif (($_GET['success'] ?? '') === 'aplicacion_registrada' || ($_GET['success'] ?? '') === 'aplicaciones_registradas'): ?>
         <div class="alert alert-success alert-dismissible fade show" role="alert">
-            Aplicación registrada y existencia actualizada.
-            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-        </div>
-    <?php elseif (($_GET['success'] ?? '') === 'aplicaciones_paciente_registradas'): ?>
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            Aplicaciones registradas en el historial y existencias actualizadas.
+            <?= ($_GET['success'] ?? '') === 'aplicaciones_registradas' ? 'Aplicaciones marcadas como realizadas.' : 'Aplicación marcada como realizada.' ?>
+            El descuento de existencias debe registrarse manualmente en Salida de inventario.
             <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
         </div>
     <?php elseif (($_GET['success'] ?? '') === 'cita_triaje_guardado'): ?>
@@ -59,7 +55,9 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                             $horaCita = substr($cita['hora'], 0, 5);
                             $citaListaParaTriaje = $cita['tipo_ingreso'] === 'Citado' && (int)$cita['cita_vencida'] === 1;
                             ?>
-                            <tr class="<?= $citaListaParaTriaje ? 'table-primary' : '' ?>">
+                            <tr class="<?= $citaListaParaTriaje ? 'table-primary' : '' ?>"
+                                data-cita-at="<?= htmlspecialchars($cita['fecha'] . 'T' . $horaCita . ':00-06:00', ENT_QUOTES, 'UTF-8') ?>"
+                                data-tipo-ingreso="<?= htmlspecialchars($cita['tipo_ingreso'], ENT_QUOTES, 'UTF-8') ?>">
                                 <td>
                                     <strong class="d-block"><?= htmlspecialchars($cita['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
                                     <small class="text-muted"><?= htmlspecialchars($cita['expediente'], ENT_QUOTES, 'UTF-8') ?> · Dr(a). <?= htmlspecialchars($cita['medico_nombre'], ENT_QUOTES, 'UTF-8') ?></small>
@@ -77,13 +75,19 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                 </td>
                                 <td>
                                     <?php if ($citaListaParaTriaje && $esEnfermeria): ?>
-                                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$cita['id'] ?>" class="btn btn-sm btn-success text-nowrap">
+                                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$cita['id'] ?>" class="btn btn-sm btn-success text-nowrap" data-cita-lista>
                                             <i class="bi bi-activity me-1"></i>Tomar datos y priorizar
                                         </a>
+                                    <?php elseif ($esEnfermeria): ?>
+                                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$cita['id'] ?>" class="btn btn-sm btn-success text-nowrap" data-cita-lista hidden>
+                                            <i class="bi bi-activity me-1"></i>Tomar datos y priorizar
+                                        </a>
+                                        <span class="text-muted small" data-cita-espera>Cita programada</span>
                                     <?php elseif ($citaListaParaTriaje): ?>
-                                        <span class="badge bg-success-subtle text-success-emphasis">Lista para triaje</span>
+                                        <span class="badge bg-success-subtle text-success-emphasis" data-cita-lista>Lista para triaje</span>
                                     <?php else: ?>
-                                        <span class="text-muted small">Cita programada</span>
+                                        <span class="badge bg-success-subtle text-success-emphasis" data-cita-lista hidden>Lista para triaje</span>
+                                        <span class="text-muted small" data-cita-espera>Cita programada</span>
                                     <?php endif; ?>
                                 </td>
                             </tr>
@@ -101,7 +105,9 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
             <div class="card shadow-sm" id="medicamentos-por-aplicar">
                 <div class="card-header bg-warning-subtle d-flex justify-content-between align-items-center">
                     <strong><i class="bi bi-clipboard2-pulse me-2"></i>Medicamentos e insumos por aplicar (<?= count($ordenesPendientes) ?>)</strong>
-                    <a href="index.php?action=inventario" class="btn btn-sm btn-outline-primary">Ver inventario</a>
+                    <?php if ($esEnfermera): ?>
+                        <a href="index.php?action=inventario" class="btn btn-sm btn-outline-primary">Ver inventario</a>
+                    <?php endif; ?>
                 </div>
                 <div class="accordion accordion-flush">
                     <?php foreach ($ordenesPorPaciente as $pacienteId => $ordenesPaciente): ?>
@@ -134,11 +140,13 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                             <div class="p-3 border-bottom">
                                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                     <strong>Consulta del <?= htmlspecialchars(date('d/m/Y H:i', strtotime($ordenConsulta['fecha_consulta'])), ENT_QUOTES, 'UTF-8') ?></strong>
-                                                    <a class="btn btn-sm btn-outline-primary"
-                                                       href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>&amp;historial_id=<?= (int)$historialId ?>"
-                                                       target="_blank" rel="noopener">
-                                                        <i class="bi bi-printer me-1"></i>Imprimir ticket
-                                                    </a>
+                                                    <?php if ($esEnfermera): ?>
+                                                        <a class="btn btn-sm btn-outline-primary"
+                                                           href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>&amp;historial_id=<?= (int)$historialId ?>"
+                                                           target="_blank" rel="noopener">
+                                                            <i class="bi bi-printer me-1"></i>Imprimir ticket
+                                                        </a>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <?php foreach ($ordenesConsulta as $orden): ?>
                                                     <div class="mb-2">
@@ -151,16 +159,17 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                             </div>
                                         <?php endforeach; ?>
                                     </div>
+                                    <?php if ($esEnfermera): ?>
                                     <div class="d-flex flex-wrap justify-content-end gap-2 p-3 border-top">
-                                        <form action="index.php?action=registrar_aplicaciones_paciente" method="POST"
-                                              onsubmit="return confirm('Confirma que ya se aplicaron todos los medicamentos e insumos pendientes de este paciente.');">
+                                        <form action="index.php?action=registrar_aplicaciones_paciente" method="POST">
                                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                             <input type="hidden" name="paciente_id" value="<?= (int)$pacienteId ?>">
                                             <button type="submit" class="btn btn-sm btn-success">
-                                                <i class="bi bi-check2-circle me-1"></i>Registrar todas las aplicaciones
+                                                <i class="bi bi-check2-circle me-1"></i>Marcar todas como aplicadas
                                             </button>
                                         </form>
                                     </div>
+                                    <?php endif; ?>
                                 </div>
                             </div>
                         </div>
@@ -208,11 +217,13 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                             <div class="p-3 border-bottom">
                                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                                                     <strong>Consulta del <?= htmlspecialchars(date('d/m/Y H:i', strtotime($primeraAplicacion['fecha_consulta'])), ENT_QUOTES, 'UTF-8') ?></strong>
-                                                    <a class="btn btn-sm btn-outline-primary"
-                                                       href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>&amp;historial_id=<?= (int)$historialId ?>"
-                                                       target="_blank" rel="noopener">
-                                                        <i class="bi bi-printer me-1"></i>Ver / imprimir solicitud
-                                                    </a>
+                                                    <?php if ($esEnfermera): ?>
+                                                        <a class="btn btn-sm btn-outline-primary"
+                                                           href="index.php?action=imprimir_aplicaciones_pendientes&amp;paciente_id=<?= (int)$pacienteId ?>&amp;historial_id=<?= (int)$historialId ?>"
+                                                           target="_blank" rel="noopener">
+                                                            <i class="bi bi-printer me-1"></i>Ver / imprimir solicitud
+                                                        </a>
+                                                    <?php endif; ?>
                                                 </div>
                                                 <?php foreach ($aplicacionesConsulta as $aplicacion): ?>
                                                     <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
@@ -249,5 +260,30 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
         </div>
     </div>
 </div>
+
+<script>
+(() => {
+    const filasCitas = document.querySelectorAll('[data-cita-at]');
+    if (!filasCitas.length) return;
+
+    const actualizarEstadoCitas = () => {
+        const ahora = Date.now();
+        filasCitas.forEach((fila) => {
+            const listaParaTriaje = fila.dataset.tipoIngreso === 'Citado' &&
+                Date.parse(fila.dataset.citaAt) <= ahora;
+            fila.classList.toggle('table-primary', listaParaTriaje);
+            fila.querySelectorAll('[data-cita-lista]').forEach((elemento) => {
+                elemento.hidden = !listaParaTriaje;
+            });
+            fila.querySelectorAll('[data-cita-espera]').forEach((elemento) => {
+                elemento.hidden = listaParaTriaje;
+            });
+        });
+    };
+
+    actualizarEstadoCitas();
+    window.setInterval(actualizarEstadoCitas, 15000);
+})();
+</script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

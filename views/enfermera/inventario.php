@@ -1,19 +1,21 @@
 <?php require_once __DIR__ . '/../layouts/header.php'; ?>
 <?php $csrfToken = Security::generateCSRFToken(); ?>
 <?php
-$seccionesInventario = ['menu', 'producto', 'inventario', 'entrada'];
+$seccionesInventario = ['menu', 'producto', 'inventario', 'entrada', 'salida'];
 $seccionInventario = $_GET['seccion'] ?? 'menu';
 if (!is_string($seccionInventario) || !in_array($seccionInventario, $seccionesInventario, true)) {
     $seccionInventario = 'menu';
 }
-if (!$esAdmin && in_array($seccionInventario, ['producto', 'entrada'], true)) {
+if (!$esEnfermera && in_array($seccionInventario, ['producto', 'entrada', 'salida'], true)) {
     $seccionInventario = 'menu';
 }
+$esSalida = $seccionInventario === 'salida';
 $titulosInventario = [
     'menu' => 'Inventario y farmacia',
     'producto' => 'Crear nuevo producto',
     'inventario' => 'Revisar inventario',
-    'entrada' => 'Registrar ingreso de productos'
+    'entrada' => 'Registrar ingreso de productos',
+    'salida' => 'Registrar salida de inventario'
 ];
 ?>
 
@@ -39,8 +41,10 @@ $titulosInventario = [
         <div class="alert alert-success">
             <?php
             $mensajesExito = [
-                'despacho_realizado' => 'Despacho registrado y stock actualizado.',
+                'aplicacion_registrada' => 'Aplicación marcada como realizada. Registre el descargo del producto en Salida de inventario.',
+                'aplicaciones_registradas' => 'Aplicaciones marcadas como realizadas. Registre los descargos en Salida de inventario.',
                 'entrada_registrada' => 'Entrada registrada; se actualizaron las existencias y quedó guardado su detalle.',
+                'salida_registrada' => 'Salida registrada y existencias actualizadas.',
                 'producto_guardado' => 'Producto guardado correctamente.'
             ];
             $codigoExito = is_string($_GET['success']) ? $_GET['success'] : '';
@@ -54,8 +58,8 @@ $titulosInventario = [
 
     <?php if ($seccionInventario === 'menu'): ?>
         <div class="row g-4">
-            <?php if ($esAdmin): ?>
-            <div class="col-md-6 col-xl-4">
+            <?php if ($esEnfermera): ?>
+            <div class="col-12 col-md-6 col-xl-4">
                 <a href="index.php?action=inventario&seccion=producto" class="card h-100 shadow-sm text-decoration-none text-dark">
                     <div class="card-body p-4">
                         <div class="rounded-circle bg-primary-subtle text-primary d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
@@ -68,20 +72,20 @@ $titulosInventario = [
                 </a>
             </div>
             <?php endif; ?>
-            <div class="col-md-6 col-xl-4">
+            <div class="col-12 col-md-6 col-xl-4">
                 <a href="index.php?action=inventario&seccion=inventario" class="card h-100 shadow-sm text-decoration-none text-dark">
                     <div class="card-body p-4">
                         <div class="rounded-circle bg-success-subtle text-success d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
                             <i class="bi bi-clipboard2-data fs-4"></i>
                         </div>
                         <h5 class="card-title">Revisar inventario</h5>
-                        <p class="card-text text-muted mb-0">Consulte las existencias, niveles mínimos, ingresos recientes y órdenes pendientes.</p>
+                        <p class="card-text text-muted mb-0">Consulte las existencias, niveles mínimos y órdenes pendientes.</p>
                     </div>
                     <div class="card-footer bg-white border-0 text-success fw-semibold">Abrir apartado <i class="bi bi-arrow-right"></i></div>
                 </a>
             </div>
-            <?php if ($esAdmin): ?>
-            <div class="col-md-6 col-xl-4">
+            <?php if ($esEnfermera): ?>
+            <div class="col-12 col-md-6 col-xl-4">
                 <a href="index.php?action=inventario&seccion=entrada" class="card h-100 shadow-sm text-decoration-none text-dark <?= !$productos ? 'pe-none opacity-50' : '' ?>">
                     <div class="card-body p-4">
                         <div class="rounded-circle bg-info-subtle text-info d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
@@ -96,6 +100,20 @@ $titulosInventario = [
                 </a>
             </div>
             <?php endif; ?>
+            <div class="col-12 col-md-6 col-xl-4">
+                <a href="index.php?action=inventario&seccion=salida" class="card h-100 shadow-sm text-decoration-none text-dark <?= !$productos ? 'pe-none opacity-50' : '' ?>">
+                    <div class="card-body p-4">
+                        <div class="rounded-circle bg-danger-subtle text-danger d-inline-flex align-items-center justify-content-center mb-3" style="width: 54px; height: 54px;">
+                            <i class="bi bi-box-arrow-up fs-4"></i>
+                        </div>
+                        <h5 class="card-title">Salida de inventario</h5>
+                        <p class="card-text text-muted mb-0">Registre productos e insumos utilizados y descuente las cantidades disponibles.</p>
+                    </div>
+                    <div class="card-footer bg-white border-0 text-danger fw-semibold">
+                        <?= $productos ? 'Abrir apartado' : 'No hay productos disponibles' ?> <i class="bi bi-arrow-right"></i>
+                    </div>
+                </a>
+            </div>
         </div>
     <?php endif; ?>
 
@@ -106,11 +124,11 @@ $titulosInventario = [
                 <div class="card-body">
                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <label class="form-label" for="producto_nombre">Nombre del producto</label>
                             <input class="form-control" name="nombre" id="producto_nombre" maxlength="150" required>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <label class="form-label" for="producto_categoria">Categoría</label>
                             <select class="form-select" name="categoria" id="producto_categoria" required>
                                 <option>Medicamento</option><option>Suero</option><option>Insumo</option>
@@ -120,16 +138,16 @@ $titulosInventario = [
                             <label class="form-label" for="producto_descripcion">Descripción <span class="text-muted">(opcional)</span></label>
                             <textarea class="form-control" name="descripcion" id="producto_descripcion" rows="2"></textarea>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label" for="producto_unidad">Unidad de medida</label>
                             <input class="form-control" name="unidad_medida" id="producto_unidad" value="unidad" maxlength="40" required>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label" for="producto_stock">Existencia inicial</label>
                             <input class="form-control bg-light" type="number" id="producto_stock" value="0" readonly>
                             <small class="form-text">El producto se crea con stock en cero.</small>
                         </div>
-                        <div class="col-md-4">
+                        <div class="col-12 col-md-4">
                             <label class="form-label" for="producto_stock_minimo">Aviso de stock bajo</label>
                             <input class="form-control" type="number" name="stock_minimo" id="producto_stock_minimo" min="0" step="0.01" value="5" required>
                         </div>
@@ -145,11 +163,16 @@ $titulosInventario = [
 
     <?php if ($seccionInventario === 'inventario'): ?>
     <div class="row g-4">
-        <div class="col-xl-7">
+        <div class="col-12 col-xl-7">
             <div class="card shadow-sm">
-                <div class="card-header d-flex justify-content-between align-items-center">
+                <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
                     <strong>Stock de medicamentos e insumos</strong>
-                    <span class="badge text-bg-light"><?= count($productos) ?> productos</span>
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <span class="badge text-bg-light"><?= count($productos) ?> productos</span>
+                        <a class="btn btn-sm btn-outline-danger" href="index.php?action=imprimir_inventario_bajo" target="_blank" rel="noopener">
+                            <i class="bi bi-printer me-1"></i>Imprimir productos con bajo stock
+                        </a>
+                    </div>
                 </div>
                 <div class="table-responsive">
                     <table class="table table-hover align-middle mb-0">
@@ -174,61 +197,11 @@ $titulosInventario = [
                 </div>
             </div>
 
-            <div class="card shadow-sm mt-4">
-                <div class="card-header d-flex justify-content-between align-items-center">
-                    <strong><i class="bi bi-receipt me-2"></i>Entradas recientes</strong>
-                    <span class="badge text-bg-light"><?= count($entradas) ?> de 10</span>
-                </div>
-                <?php if ($entradas): ?>
-                    <div class="table-responsive">
-                        <table class="table table-hover align-middle mb-0">
-                            <thead class="table-light">
-                                <tr><th>Factura / proveedor</th><th>Productos recibidos</th><th>Registro</th><th></th></tr>
-                            </thead>
-                            <tbody>
-                            <?php foreach ($entradas as $entrada): ?>
-                                <tr>
-                                    <td>
-                                        <strong><?= htmlspecialchars($entrada['numero_factura'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                        <span class="d-block"><?= htmlspecialchars($entrada['proveedor'], ENT_QUOTES, 'UTF-8') ?></span>
-                                        <?php if ($entrada['comentario']): ?>
-                                            <small class="d-block text-muted"><?= nl2br(htmlspecialchars($entrada['comentario'], ENT_QUOTES, 'UTF-8')) ?></small>
-                                        <?php endif; ?>
-                                    </td>
-                                    <td>
-                                        <?php foreach ($entrada['productos'] as $productoEntrada): ?>
-                                            <span class="d-block small">
-                                                <?= htmlspecialchars($productoEntrada['producto_nombre'], ENT_QUOTES, 'UTF-8') ?>:
-                                                <?= htmlspecialchars($productoEntrada['cantidad'], ENT_QUOTES, 'UTF-8') ?>
-                                                <?= htmlspecialchars($productoEntrada['unidad_medida'], ENT_QUOTES, 'UTF-8') ?>
-                                            </span>
-                                        <?php endforeach; ?>
-                                    </td>
-                                    <td class="text-nowrap">
-                                        <span class="d-block"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($entrada['created_at'])), ENT_QUOTES, 'UTF-8') ?></span>
-                                        <small class="text-muted"><?= htmlspecialchars($entrada['registrado_por'] ?: 'Usuario no disponible', ENT_QUOTES, 'UTF-8') ?></small>
-                                    </td>
-                                    <td class="text-end">
-                                        <a class="btn btn-sm btn-outline-primary text-nowrap"
-                                           href="index.php?action=imprimir_entrada_inventario&id=<?= (int)$entrada['id'] ?>"
-                                           target="_blank" rel="noopener">
-                                            <i class="bi bi-file-earmark-pdf me-1"></i>Ver / PDF
-                                        </a>
-                                    </td>
-                                </tr>
-                            <?php endforeach; ?>
-                            </tbody>
-                        </table>
-                    </div>
-                <?php else: ?>
-                    <div class="p-4 text-center text-muted">Todavía no se han registrado entradas de suministros.</div>
-                <?php endif; ?>
-            </div>
         </div>
 
-        <div class="col-xl-5">
+        <div class="col-12 col-xl-5">
             <div class="card shadow-sm">
-                <div class="card-header bg-warning-subtle"><strong><i class="bi bi-clipboard2-pulse me-2"></i>Pendientes de despacho / aplicación (<?= count($pendientes) ?>)</strong></div>
+                <div class="card-header bg-warning-subtle"><strong><i class="bi bi-clipboard2-pulse me-2"></i>Pendientes de aplicación (<?= count($pendientes) ?>)</strong></div>
                 <div class="list-group list-group-flush">
                     <?php foreach ($pendientes as $orden): ?>
                         <div class="list-group-item">
@@ -245,7 +218,8 @@ $titulosInventario = [
                                 <form action="index.php?action=despachar_producto" method="POST" class="align-self-center">
                                     <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                                     <input type="hidden" name="orden_id" value="<?= (int)$orden['id'] ?>">
-                                    <button class="btn btn-sm btn-success" type="submit">Despachar / aplicar</button>
+                                    <input type="hidden" name="return_to" value="inventario">
+                                    <button class="btn btn-sm btn-success" type="submit">Marcar aplicada</button>
                                 </form>
                             </div>
                         </div>
@@ -258,7 +232,7 @@ $titulosInventario = [
     <?php endif; ?>
 </div>
 
-<?php if ($esAdmin && $seccionInventario === 'entrada'): ?>
+<?php if ($esEnfermera && in_array($seccionInventario, ['entrada', 'salida'], true)): ?>
 <div class="container-fluid pb-4">
     <style>
         .entrada-formulario { overflow: hidden; border: 1px solid #d6e4f0; border-radius: 12px; }
@@ -282,7 +256,7 @@ $titulosInventario = [
         .entrada-dato { height: 100%; padding: 14px 16px; border: 1px solid #e1eaf2; border-radius: 10px; background: #f8fbfe; }
         .entrada-dato-etiqueta { display: block; margin-bottom: 5px; color: #61798d; font-size: .75rem; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
         .entrada-dato-valor { color: #173b55; font-weight: 600; overflow-wrap: anywhere; }
-        .entrada-tabla-contenedor { overflow: hidden; border: 1px solid #dce7f0; border-radius: 10px; }
+        .entrada-tabla-contenedor { overflow-x: auto; border: 1px solid #dce7f0; border-radius: 10px; }
         .entrada-guardada .entrada-productos tbody tr:last-child td { border-bottom: 0; }
         .entrada-cantidad { display: inline-block; padding: 6px 10px; border-radius: 7px; background: #eaf3fb; color: #174a70; font-weight: 700; white-space: nowrap; }
         @media (max-width: 576px) {
@@ -292,151 +266,167 @@ $titulosInventario = [
         }
     </style>
     <?php
-    $cantidadIngresos = count($idsEntradas);
-    $posicionIngreso = $indiceEntradaSeleccionada === null ? $cantidadIngresos : $indiceEntradaSeleccionada;
-    $primerIngreso = $cantidadIngresos > 0 ? $idsEntradas[0] : null;
-    $ultimoIngreso = $cantidadIngresos > 0 ? $idsEntradas[$cantidadIngresos - 1] : null;
-    $ingresoAnterior = $posicionIngreso > 0 ? $idsEntradas[$posicionIngreso - 1] : null;
-    $ingresoSiguiente = $posicionIngreso < $cantidadIngresos - 1 ? $idsEntradas[$posicionIngreso + 1] : null;
-    $urlIngreso = function ($id) {
-        return 'index.php?action=inventario&seccion=entrada&entrada_id=' . (int)$id;
+    $idsMovimiento = $esSalida ? $idsSalidas : $idsEntradas;
+    $registroSeleccionado = $esSalida ? $salidaSeleccionada : $entradaSeleccionada;
+    $productosSeleccionados = $esSalida ? $productosSalidaSeleccionada : $productosEntradaSeleccionada;
+    $indiceSeleccionado = $esSalida ? $indiceSalidaSeleccionada : $indiceEntradaSeleccionada;
+    $proximoNumero = $esSalida ? $proximoNumeroSalida : $proximoNumeroIngreso;
+    $cantidadMovimientos = count($idsMovimiento);
+    $posicionMovimiento = $indiceSeleccionado === null ? $cantidadMovimientos : $indiceSeleccionado;
+    $primerMovimiento = $cantidadMovimientos > 0 ? $idsMovimiento[0] : null;
+    $ultimoMovimiento = $cantidadMovimientos > 0 ? $idsMovimiento[$cantidadMovimientos - 1] : null;
+    $movimientoAnterior = $posicionMovimiento > 0 ? $idsMovimiento[$posicionMovimiento - 1] : null;
+    $movimientoSiguiente = $posicionMovimiento < $cantidadMovimientos - 1 ? $idsMovimiento[$posicionMovimiento + 1] : null;
+    $tipoMovimiento = $esSalida ? 'salida' : 'entrada';
+    $nombreMovimiento = $esSalida ? 'Salida' : 'Ingreso';
+    $urlMovimiento = function ($id) use ($tipoMovimiento) {
+        return 'index.php?action=inventario&seccion=' . $tipoMovimiento . '&' . $tipoMovimiento . '_id=' . (int)$id;
     };
     ?>
     <div class="card border-primary shadow-sm mb-3">
         <div class="card-body d-flex flex-wrap align-items-center gap-2 py-2">
-            <div class="btn-group" role="group" aria-label="Navegar entre ingresos">
-                <a class="btn btn-outline-primary <?= $primerIngreso === null || $indiceEntradaSeleccionada === 0 ? 'disabled' : '' ?>"
-                   href="<?= $primerIngreso !== null && $indiceEntradaSeleccionada !== 0 ? htmlspecialchars($urlIngreso($primerIngreso), ENT_QUOTES, 'UTF-8') : '#' ?>"
-                   aria-label="Primer ingreso" title="Primer ingreso"><i class="bi bi-skip-backward-fill"></i></a>
-                <a class="btn btn-outline-primary <?= $ingresoAnterior === null ? 'disabled' : '' ?>"
-                   href="<?= $ingresoAnterior !== null ? htmlspecialchars($urlIngreso($ingresoAnterior), ENT_QUOTES, 'UTF-8') : '#' ?>"
-                   aria-label="Ingreso anterior" title="Ingreso anterior"><i class="bi bi-caret-left-fill"></i></a>
-                <a class="btn btn-outline-primary <?= $ingresoSiguiente === null ? 'disabled' : '' ?>"
-                   href="<?= $ingresoSiguiente !== null ? htmlspecialchars($urlIngreso($ingresoSiguiente), ENT_QUOTES, 'UTF-8') : '#' ?>"
-                   aria-label="Ingreso siguiente" title="Ingreso siguiente"><i class="bi bi-caret-right-fill"></i></a>
-                <a class="btn btn-outline-primary <?= $ultimoIngreso === null || $indiceEntradaSeleccionada === $cantidadIngresos - 1 ? 'disabled' : '' ?>"
-                   href="<?= $ultimoIngreso !== null && $indiceEntradaSeleccionada !== $cantidadIngresos - 1 ? htmlspecialchars($urlIngreso($ultimoIngreso), ENT_QUOTES, 'UTF-8') : '#' ?>"
-                   aria-label="Último ingreso" title="Último ingreso"><i class="bi bi-skip-forward-fill"></i></a>
+            <div class="btn-group" role="group" aria-label="Navegar entre <?= strtolower($nombreMovimiento) ?>s">
+                <a class="btn btn-outline-primary <?= $primerMovimiento === null || $indiceSeleccionado === 0 ? 'disabled' : '' ?>"
+                   href="<?= $primerMovimiento !== null && $indiceSeleccionado !== 0 ? htmlspecialchars($urlMovimiento($primerMovimiento), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Primer registro" title="Primer registro">|&lt;</a>
+                <a class="btn btn-outline-primary <?= $movimientoAnterior === null ? 'disabled' : '' ?>"
+                   href="<?= $movimientoAnterior !== null ? htmlspecialchars($urlMovimiento($movimientoAnterior), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Registro anterior" title="Registro anterior">&lt;</a>
+                <a class="btn btn-outline-primary <?= $movimientoSiguiente === null ? 'disabled' : '' ?>"
+                   href="<?= $movimientoSiguiente !== null ? htmlspecialchars($urlMovimiento($movimientoSiguiente), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Registro siguiente" title="Registro siguiente">&gt;</a>
+                <a class="btn btn-outline-primary <?= $ultimoMovimiento === null || $indiceSeleccionado === $cantidadMovimientos - 1 ? 'disabled' : '' ?>"
+                   href="<?= $ultimoMovimiento !== null && $indiceSeleccionado !== $cantidadMovimientos - 1 ? htmlspecialchars($urlMovimiento($ultimoMovimiento), ENT_QUOTES, 'UTF-8') : '#' ?>"
+                   aria-label="Último registro" title="Último registro">&gt;|</a>
             </div>
-            <a class="btn btn-primary" href="index.php?action=inventario&amp;seccion=entrada">
-                <i class="bi bi-plus-lg me-1"></i>Crear nuevo ingreso
+            <a class="btn btn-primary" href="index.php?action=inventario&amp;seccion=<?= $tipoMovimiento ?>">
+                <i class="bi bi-plus-lg me-1"></i>Crear nueva <?= strtolower($nombreMovimiento) ?>
             </a>
             <span class="small text-muted ms-auto">
-                <?php if ($indiceEntradaSeleccionada !== null): ?>
-                    Ingreso #<?= (int)$entradaSeleccionada['id'] ?>
+                <?php if ($indiceSeleccionado !== null): ?>
+                    <?= $nombreMovimiento ?> #<?= (int)$registroSeleccionado['id'] ?>
                 <?php else: ?>
-                    Nuevo ingreso #<?= (int)$proximoNumeroIngreso ?>
+                    Nueva <?= strtolower($nombreMovimiento) ?> #<?= (int)$proximoNumero ?>
                 <?php endif; ?>
             </span>
         </div>
     </div>
 
-    <?php if (isset($_GET['success']) && $_GET['success'] === 'entrada_registrada'): ?>
+    <?php if (isset($_GET['success']) && $_GET['success'] === ($esSalida ? 'salida_registrada' : 'entrada_registrada')): ?>
         <div class="alert alert-success">
-            <i class="bi bi-check-circle me-1"></i>Ingreso registrado correctamente; las existencias fueron actualizadas.
+            <i class="bi bi-check-circle me-1"></i><?= $esSalida ? 'Salida registrada correctamente; las existencias fueron actualizadas.' : 'Ingreso registrado correctamente; las existencias fueron actualizadas.' ?>
         </div>
     <?php endif; ?>
-    <?php if ($entradaSeleccionada): ?>
-        <?php $comentarioEntrada = trim((string)($entradaSeleccionada['comentario'] ?? '')); ?>
+    <?php if ($registroSeleccionado): ?>
+        <?php $comentarioMovimiento = trim((string)($esSalida ? ($registroSeleccionado['motivo'] ?? '') : ($registroSeleccionado['comentario'] ?? ''))); ?>
         <div class="card entrada-guardada shadow-sm">
             <div class="entrada-guardada-cabecera d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
                     <span class="entrada-seccion-icono bg-white text-primary fs-5"><i class="bi bi-clipboard2-check"></i></span>
                     <div>
-                        <span class="small text-white-75">Detalle del ingreso</span>
-                        <h5 class="mb-1">Ingreso #<?= (int)$entradaSeleccionada['id'] ?></h5>
-                        <span class="small text-white-75">Factura <?= htmlspecialchars($entradaSeleccionada['numero_factura'], ENT_QUOTES, 'UTF-8') ?></span>
+                        <span class="small text-white-75">Detalle de la <?= strtolower($nombreMovimiento) ?></span>
+                        <h5 class="mb-1"><?= $nombreMovimiento ?> #<?= (int)$registroSeleccionado['id'] ?></h5>
+                        <?php if (!$esSalida): ?><span class="small text-white-75">Factura <?= htmlspecialchars($registroSeleccionado['numero_factura'], ENT_QUOTES, 'UTF-8') ?></span><?php endif; ?>
                     </div>
                 </div>
-                <a class="btn btn-outline-light" href="index.php?action=imprimir_entrada_inventario&amp;id=<?= (int)$entradaSeleccionada['id'] ?>" target="_blank" rel="noopener">
+                <a class="btn btn-outline-light" href="index.php?action=imprimir_<?= $tipoMovimiento ?>_inventario&amp;id=<?= (int)$registroSeleccionado['id'] ?>" target="_blank" rel="noopener">
                     <i class="bi bi-file-earmark-pdf me-1"></i>Ver / PDF
                 </a>
             </div>
             <div class="card-body p-3 p-lg-4">
                 <div class="row g-3 mb-4">
-                    <div class="col-md-6 col-xl-4">
+                    <?php if (!$esSalida): ?>
+                    <div class="col-12 col-md-6 col-xl-4">
                         <div class="entrada-dato">
                             <span class="entrada-dato-etiqueta"><i class="bi bi-building me-1"></i>Proveedor</span>
-                            <span class="entrada-dato-valor"><?= htmlspecialchars($entradaSeleccionada['proveedor'], ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="entrada-dato-valor"><?= htmlspecialchars($registroSeleccionado['proveedor'], ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-md-6 col-xl-4">
+                    <?php endif; ?>
+                    <div class="col-12 col-md-6 col-xl-4">
                         <div class="entrada-dato">
                             <span class="entrada-dato-etiqueta"><i class="bi bi-calendar3 me-1"></i>Fecha de registro</span>
-                            <span class="entrada-dato-valor"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($entradaSeleccionada['created_at'])), ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="entrada-dato-valor"><?= htmlspecialchars(date('d/m/Y H:i', strtotime($registroSeleccionado['created_at'])), ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <div class="col-md-6 col-xl-4">
+                    <div class="col-12 col-md-6 col-xl-4">
                         <div class="entrada-dato">
                             <span class="entrada-dato-etiqueta"><i class="bi bi-person me-1"></i>Registrado por</span>
-                            <span class="entrada-dato-valor"><?= htmlspecialchars($entradaSeleccionada['registrado_por'] ?: 'Usuario no disponible', ENT_QUOTES, 'UTF-8') ?></span>
+                            <span class="entrada-dato-valor"><?= htmlspecialchars($registroSeleccionado['registrado_por'] ?: 'Usuario no disponible', ENT_QUOTES, 'UTF-8') ?></span>
                         </div>
                     </div>
-                    <?php if ($comentarioEntrada !== ''): ?>
+                    <?php if ($comentarioMovimiento !== ''): ?>
                         <div class="col-12">
                             <div class="entrada-dato">
-                                <span class="entrada-dato-etiqueta"><i class="bi bi-chat-left-text me-1"></i>Comentario</span>
-                                <span class="entrada-dato-valor"><?= nl2br(htmlspecialchars($comentarioEntrada, ENT_QUOTES, 'UTF-8')) ?></span>
+                                <span class="entrada-dato-etiqueta"><i class="bi bi-chat-left-text me-1"></i><?= $esSalida ? 'Motivo / observación' : 'Comentario' ?></span>
+                                <span class="entrada-dato-valor"><?= nl2br(htmlspecialchars($comentarioMovimiento, ENT_QUOTES, 'UTF-8')) ?></span>
                             </div>
                         </div>
                     <?php endif; ?>
                 </div>
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
                     <div>
-                        <h6 class="mb-1 text-primary"><i class="bi bi-box-seam me-2"></i>Productos recibidos</h6>
-                        <small class="text-muted">Detalle de los artículos incluidos en este ingreso.</small>
+                        <h6 class="mb-1 text-primary"><i class="bi bi-box-seam me-2"></i>Productos <?= $esSalida ? 'descargados' : 'recibidos' ?></h6>
+                        <small class="text-muted">Detalle de los artículos incluidos en esta <?= strtolower($nombreMovimiento) ?>.</small>
                     </div>
-                    <span class="entrada-resumen text-center"><?= count($productosEntradaSeleccionada) ?> <?= count($productosEntradaSeleccionada) === 1 ? 'producto' : 'productos' ?></span>
+                    <span class="entrada-resumen text-center"><?= count($productosSeleccionados) ?> <?= count($productosSeleccionados) === 1 ? 'producto' : 'productos' ?></span>
                 </div>
-                <?php if ($productosEntradaSeleccionada): ?>
+                <?php if ($productosSeleccionados): ?>
                     <div class="entrada-tabla-contenedor table-responsive">
                         <table class="table entrada-productos align-middle mb-0">
-                            <thead><tr><th style="width: 64px;">#</th><th>Producto</th><th style="width: 180px;">Cantidad recibida</th></tr></thead>
+                            <thead><tr><th style="width: 64px;">#</th><th>Producto</th><th style="width: 180px;">Cantidad <?= $esSalida ? 'descargada' : 'recibida' ?></th></tr></thead>
                             <tbody>
-                            <?php foreach ($productosEntradaSeleccionada as $indice => $productoEntrada): ?>
+                            <?php foreach ($productosSeleccionados as $indice => $productoMovimiento): ?>
                                 <tr>
                                     <td class="text-muted"><?= str_pad((string)($indice + 1), 2, '0', STR_PAD_LEFT) ?></td>
-                                    <td class="fw-semibold"><?= htmlspecialchars($productoEntrada['producto_nombre'], ENT_QUOTES, 'UTF-8') ?></td>
-                                    <td><span class="entrada-cantidad"><?= htmlspecialchars($productoEntrada['cantidad'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($productoEntrada['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></span></td>
+                                    <td class="fw-semibold"><?= htmlspecialchars($productoMovimiento['producto_nombre'], ENT_QUOTES, 'UTF-8') ?></td>
+                                    <td><span class="entrada-cantidad"><?= htmlspecialchars($productoMovimiento['cantidad'], ENT_QUOTES, 'UTF-8') ?> <?= htmlspecialchars($productoMovimiento['unidad_medida'], ENT_QUOTES, 'UTF-8') ?></span></td>
                                 </tr>
                             <?php endforeach; ?>
                             </tbody>
                         </table>
                     </div>
                 <?php else: ?>
-                    <div class="alert alert-warning mb-0">Este ingreso no tiene productos registrados.</div>
+                    <div class="alert alert-warning mb-0">Este registro no tiene productos.</div>
                 <?php endif; ?>
             </div>
         </div>
     <?php else: ?>
     <div class="card entrada-formulario shadow-sm">
-        <form id="formEntradaInventario" action="index.php?action=registrar_entrada_inventario" method="POST">
+        <form id="formEntradaInventario" action="index.php?action=registrar_<?= $tipoMovimiento ?>_inventario" method="POST">
             <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-3">
                 <div class="d-flex align-items-center gap-3">
-                    <span class="entrada-seccion-icono bg-white text-primary fs-5"><i class="bi bi-box-arrow-in-down"></i></span>
+                    <span class="entrada-seccion-icono bg-white text-primary fs-5"><i class="bi bi-box-arrow-<?= $esSalida ? 'up' : 'down' ?>"></i></span>
                     <div>
-                        <h5 class="mb-1">Registrar entrada de suministros</h5>
-                        <small>Registre los datos de compra y los productos recibidos.</small>
+                        <h5 class="mb-1">Registrar <?= strtolower($nombreMovimiento) ?> de suministros</h5>
+                        <small><?= $esSalida ? 'Indique el motivo y los productos utilizados para actualizar las existencias.' : 'Registre los datos de compra y los productos recibidos.' ?></small>
                     </div>
                 </div>
-                <span class="badge rounded-pill bg-white text-primary px-3 py-2">Ingreso #<?= (int)$proximoNumeroIngreso ?></span>
+                <span class="badge rounded-pill bg-white text-primary px-3 py-2"><?= $nombreMovimiento ?> #<?= (int)$proximoNumero ?></span>
             </div>
             <div class="card-body p-3 p-lg-4">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
                 <div class="entrada-seccion mb-4">
                     <div class="entrada-seccion-titulo">
-                        <span class="entrada-seccion-icono"><i class="bi bi-receipt"></i></span>
+                        <span class="entrada-seccion-icono"><i class="bi bi-<?= $esSalida ? 'chat-left-text' : 'receipt' ?>"></i></span>
                         <div>
-                            <h6 class="mb-0">Información de la compra</h6>
-                            <small class="text-muted">Datos de referencia de la factura y el proveedor.</small>
+                            <h6 class="mb-0"><?= $esSalida ? 'Motivo de la salida' : 'Información de la compra' ?></h6>
+                            <small class="text-muted"><?= $esSalida ? 'Indique el motivo, paciente, sala u otra referencia.' : 'Datos de referencia de la factura y el proveedor.' ?></small>
                         </div>
                     </div>
                     <div class="row g-3">
-                        <div class="col-md-6">
+                        <?php if ($esSalida): ?>
+                        <div class="col-12">
+                            <label class="form-label fw-semibold" for="salida_motivo">Motivo / observación</label>
+                            <textarea class="form-control" id="salida_motivo" name="motivo" rows="2" maxlength="2000"
+                                      placeholder="Ej. consumo diario, aplicación en sala o paciente" required></textarea>
+                        </div>
+                        <?php else: ?>
+                        <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold" for="entrada_factura">Número de factura</label>
                             <input class="form-control" id="entrada_factura" name="numero_factura" maxlength="100" placeholder="Ej. 000123" required>
                         </div>
-                        <div class="col-md-6">
+                        <div class="col-12 col-md-6">
                             <label class="form-label fw-semibold" for="entrada_proveedor">Proveedor</label>
                             <input class="form-control" id="entrada_proveedor" name="proveedor" maxlength="150" placeholder="Nombre del proveedor" required>
                         </div>
@@ -445,6 +435,7 @@ $titulosInventario = [
                             <textarea class="form-control" id="entrada_comentario" name="comentario" rows="2" maxlength="2000"
                                       placeholder="Observaciones de la compra, lote o condiciones de entrega"></textarea>
                         </div>
+                        <?php endif; ?>
                     </div>
                 </div>
                 <div class="entrada-seccion">
@@ -452,8 +443,8 @@ $titulosInventario = [
                         <div class="entrada-seccion-titulo mb-0">
                             <span class="entrada-seccion-icono"><i class="bi bi-capsule"></i></span>
                             <div>
-                                <h6 class="mb-0">Productos recibidos</h6>
-                                <small class="text-muted">Busque y agregue los artículos entregados por el proveedor.</small>
+                                <h6 class="mb-0">Productos <?= $esSalida ? 'utilizados' : 'recibidos' ?></h6>
+                                <small class="text-muted"><?= $esSalida ? 'Seleccione los productos y las cantidades que deben descargarse.' : 'Busque y agregue los artículos entregados por el proveedor.' ?></small>
                             </div>
                         </div>
                         <div class="entrada-resumen small">
@@ -470,10 +461,10 @@ $titulosInventario = [
                     </div>
                     <div class="table-responsive">
                         <table class="table entrada-productos table-hover align-middle mb-0">
-                            <thead><tr><th>Producto</th><th style="width: 200px;">Cantidad recibida</th><th style="width: 60px;"></th></tr></thead>
+                            <thead><tr><th>Producto</th><th style="width: 200px;">Cantidad <?= $esSalida ? 'a descargar' : 'recibida' ?></th><th style="width: 60px;"></th></tr></thead>
                             <tbody id="productosEntrada">
                                 <tr id="productosEntradaVacia"><td colspan="3" class="text-center text-muted py-4">
-                                    <i class="bi bi-inboxes fs-3 d-block mb-2"></i>Aún no ha agregado productos al ingreso.
+                                    <i class="bi bi-inboxes fs-3 d-block mb-2"></i>Aún no ha agregado productos a la <?= strtolower($nombreMovimiento) ?>.
                                 </td></tr>
                             </tbody>
                         </table>
@@ -481,10 +472,10 @@ $titulosInventario = [
                 </div>
             </div>
             <div class="card-footer bg-white d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 px-lg-4 py-3">
-                <span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i>El ingreso y la actualización de existencias se guardan juntos.</span>
+                <span class="small text-muted"><i class="bi bi-shield-check text-primary me-1"></i><?= $esSalida ? 'La salida y el descuento de existencias se guardan juntos.' : 'El ingreso y la actualización de existencias se guardan juntos.' ?></span>
                 <div>
                     <a href="index.php?action=inventario" class="btn btn-outline-secondary">Cancelar</a>
-                    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>Guardar ingreso</button>
+                    <button class="btn btn-primary px-4" type="submit"><i class="bi bi-check2-circle me-1"></i>Guardar <?= strtolower($nombreMovimiento) ?></button>
                 </div>
             </div>
         </form>
@@ -493,13 +484,15 @@ $titulosInventario = [
 </div>
 <?php endif; ?>
 
-<?php if ($esAdmin && $seccionInventario === 'entrada' && !$entradaSeleccionada): ?>
+<?php if ($esEnfermera && in_array($seccionInventario, ['entrada', 'salida'], true) && !$registroSeleccionado): ?>
 <script>
 const productosEntrada = document.getElementById('productosEntrada');
 const buscarProductoEntrada = document.getElementById('buscarProductoEntrada');
 const resultadosProductosEntrada = document.getElementById('resultadosProductosEntrada');
 const formEntradaInventario = document.getElementById('formEntradaInventario');
 const cantidadProductosEntrada = document.getElementById('cantidadProductosEntrada');
+const esSalidaInventario = <?= $esSalida ? 'true' : 'false' ?>;
+const mensajeSinProductosDisponibles = 'No hay productos con existencia disponible para descargar.';
 const catalogoProductosEntrada = <?= json_encode(array_map(function ($producto) {
     return [
         'id' => (int)$producto['id'],
@@ -507,7 +500,9 @@ const catalogoProductosEntrada = <?= json_encode(array_map(function ($producto) 
         'unidad' => $producto['unidad_medida'],
         'stock' => $producto['stock']
     ];
-}, $productos), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+}, array_values(array_filter($productos, function ($producto) use ($esSalida) {
+    return !$esSalida || (float)$producto['stock'] > 0;
+}))), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 function normalizarNombreProducto(nombre) {
     return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 }
@@ -526,7 +521,9 @@ function mostrarResultadosProductosEntrada() {
     if (coincidencias.length === 0) {
         const vacio = document.createElement('div');
         vacio.className = 'list-group-item small text-muted';
-        vacio.textContent = 'No se encontraron coincidencias. Revise el nombre o registre el producto primero.';
+        vacio.textContent = esSalidaInventario && catalogoProductosEntrada.length === 0
+            ? mensajeSinProductosDisponibles
+            : 'No se encontraron coincidencias. Revise el nombre o registre el producto primero.';
         resultadosProductosEntrada.appendChild(vacio);
         resultadosProductosEntrada.hidden = false;
         return;
@@ -597,11 +594,11 @@ function agregarProductoSeleccionado(productoId) {
     cantidad.type = 'number';
     cantidad.name = 'productos[' + producto.id + '][cantidad]';
     cantidad.min = '0.01';
-    cantidad.max = '99999999.99';
+    cantidad.max = esSalidaInventario ? String(producto.stock) : '99999999.99';
     cantidad.step = '0.01';
     cantidad.placeholder = '0.00';
     cantidad.required = true;
-    cantidad.setAttribute('aria-label', 'Cantidad recibida de ' + producto.nombre);
+    cantidad.setAttribute('aria-label', (esSalidaInventario ? 'Cantidad a descargar de ' : 'Cantidad recibida de ') + producto.nombre);
     celdaCantidad.appendChild(cantidad);
 
     const celdaAccion = document.createElement('td');
@@ -666,7 +663,7 @@ productosEntrada.addEventListener('click', function (event) {
 formEntradaInventario.addEventListener('submit', function (event) {
     if (productosEntrada.querySelectorAll('input[name$="[id]"]').length === 0) {
         event.preventDefault();
-        alert('Busque y agregue al menos un producto antes de guardar la entrada.');
+        alert('Busque y agregue al menos un producto antes de guardar la <?= $esSalida ? 'salida' : 'entrada' ?>.');
         buscarProductoEntrada.focus();
     }
 });

@@ -1,10 +1,20 @@
-<?php require_once __DIR__ . '/../layouts/header.php'; ?>
+<?php
+require_once __DIR__ . '/../layouts/header.php';
+$csrfToken = Security::generateCSRFToken();
+?>
 
 <div class="container-fluid py-4">
     <div class="mb-4">
         <h2 class="mb-1">Panel de enfermería</h2>
         <p class="text-muted mb-0">Selecciona la tarea que deseas realizar.</p>
     </div>
+
+    <?php if (($_GET['success'] ?? '') === 'cita_cancelada'): ?>
+        <div class="alert alert-success alert-dismissible fade show" role="alert">
+            Cita cancelada y retirada de la cola de atención.
+            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+        </div>
+    <?php endif; ?>
 
     <?php if (!empty($aplicacionesPendientesDashboard)): ?>
         <?php $totalAplicacionesPendientes = array_sum(array_map('intval', array_column($aplicacionesPendientesDashboard, 'cantidad_aplicaciones'))); ?>
@@ -67,9 +77,18 @@
                                 · Dr(a). <?= htmlspecialchars($citaLista['medico_nombre'], ENT_QUOTES, 'UTF-8') ?>
                             </small>
                         </div>
-                        <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$citaLista['id'] ?>" class="btn btn-success text-nowrap">
-                            <i class="bi bi-activity me-1"></i>Tomar signos vitales
-                        </a>
+                        <div class="d-flex flex-wrap gap-2">
+                            <a href="index.php?action=triaje_cola&amp;cita_id=<?= (int)$citaLista['id'] ?>" class="btn btn-success text-nowrap">
+                                <i class="bi bi-activity me-1"></i>Tomar signos vitales
+                            </a>
+                            <form action="index.php?action=cancelar_cita" method="POST" data-confirmar-cancelacion>
+                                <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                                <input type="hidden" name="cita_id" value="<?= (int)$citaLista['id'] ?>">
+                                <button type="submit" class="btn btn-outline-danger text-nowrap">
+                                    <i class="bi bi-calendar-x me-1"></i>Quitar cita
+                                </button>
+                            </form>
+                        </div>
                     </div>
                 <?php endforeach; ?>
             </div>
@@ -77,7 +96,7 @@
     <?php endif; ?>
 
     <div class="row g-4">
-        <div class="col-md-6 col-xl-4">
+        <div class="col-12 col-md-6 col-xl-4">
             <a href="index.php?action=nuevo_expediente" class="card h-100 shadow-sm text-decoration-none">
                 <div class="card-body">
                     <i class="bi bi-person-plus fs-2 text-primary"></i>
@@ -86,7 +105,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-md-6 col-xl-4">
+        <div class="col-12 col-md-6 col-xl-4">
             <a href="index.php?action=triaje_cola" class="card h-100 shadow-sm text-decoration-none">
                 <div class="card-body">
                     <i class="bi bi-activity fs-2 text-success"></i>
@@ -95,7 +114,7 @@
                 </div>
             </a>
         </div>
-        <div class="col-md-6 col-xl-4">
+        <div class="col-12 col-md-6 col-xl-4">
             <a href="index.php?action=pendientes_enfermeria" class="card h-100 shadow-sm text-decoration-none">
                 <div class="card-body">
                     <i class="bi bi-calendar2-check fs-2 text-warning"></i>
@@ -106,5 +125,48 @@
         </div>
     </div>
 </div>
+
+<div class="modal fade" id="modalConfirmarCancelacionCita" tabindex="-1" aria-labelledby="modalConfirmarCancelacionCitaTitulo" aria-describedby="modalConfirmarCancelacionCitaMensaje" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content bg-white text-dark">
+            <div class="modal-header">
+                <h5 class="modal-title" id="modalConfirmarCancelacionCitaTitulo">Confirmar cancelación de cita</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
+            </div>
+            <div class="modal-body" id="modalConfirmarCancelacionCitaMensaje">
+                ¿Confirmas que el paciente no llegó y deseas cancelar esta cita?
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">No, volver</button>
+                <button type="button" class="btn btn-danger" id="btnConfirmarCancelacionCita">Sí, cancelar cita</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+(() => {
+    const panel = document.getElementById('modalConfirmarCancelacionCita');
+    const botonConfirmar = document.getElementById('btnConfirmarCancelacionCita');
+    const formularioCitas = document.querySelectorAll('form[data-confirmar-cancelacion]');
+    if (!panel || !botonConfirmar || formularioCitas.length === 0) return;
+
+    let formularioPendiente = null;
+    document.addEventListener('submit', (event) => {
+        const formulario = event.target.closest('form[data-confirmar-cancelacion]');
+        if (!formulario) return;
+        event.preventDefault();
+        formularioPendiente = formulario;
+        bootstrap.Modal.getOrCreateInstance(panel).show();
+    });
+
+    botonConfirmar.addEventListener('click', () => {
+        if (!formularioPendiente) return;
+        const formulario = formularioPendiente;
+        formularioPendiente = null;
+        formulario.submit();
+    });
+})();
+</script>
 
 <?php require_once __DIR__ . '/../layouts/footer.php'; ?>

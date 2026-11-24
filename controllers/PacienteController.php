@@ -30,6 +30,20 @@ class PacienteController {
         }
     }
 
+    private function obtenerPacientesEnEspera($db, $usuarioId) {
+        $query = "SELECT c.id, c.estado, c.tipo_ingreso,
+                         p.nombres, p.apellidos, p.expediente
+                  FROM citas c
+                  INNER JOIN medicos m ON m.id = c.medico_id
+                  INNER JOIN pacientes p ON c.paciente_id = p.id
+                  WHERE m.usuario_id = :medico_id AND c.estado = 'En espera'
+                  ORDER BY CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
+                           c.hora ASC, c.created_at ASC, c.id ASC";
+        $stmt = $db->prepare($query);
+        $stmt->execute([':medico_id' => $usuarioId]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     // ---------------------------------------------------------------------
     // VISTA PRINCIPAL (DASHBOARD SEGÚN ROL)
     // ---------------------------------------------------------------------
@@ -42,17 +56,7 @@ class PacienteController {
 
         // ROL 3: MÉDICO (Ver solo sus pacientes asignados)
         if ($rol == 3 || strtolower((string)$rol) === 'medico' || strtolower((string)$rol) === 'médico') {
-            $query = "SELECT c.*, p.nombres, p.apellidos, p.expediente, p.fecha_nacimiento
-                      FROM citas c
-                      INNER JOIN medicos m ON m.id = c.medico_id
-                      INNER JOIN pacientes p ON c.paciente_id = p.id
-                      WHERE m.usuario_id = :medico_id AND c.estado = 'En espera'
-                      ORDER BY CASE WHEN c.tipo_ingreso = 'Citado' THEN 0 ELSE 1 END,
-                               c.hora ASC, c.created_at ASC, c.id ASC";
-
-            $stmt = $db->prepare($query);
-            $stmt->execute([':medico_id' => $usuario_id]);
-            $pacientesEnEspera = $stmt->fetchAll(PDO::FETCH_ASSOC);
+            $pacientesEnEspera = $this->obtenerPacientesEnEspera($db, $usuario_id);
 
             require_once __DIR__ . '/../views/medico/dashboard.php';
             exit();
@@ -91,6 +95,48 @@ class PacienteController {
         require __DIR__ . '/../views/enfermera/dashboard.php';
     }
 
+    public function colaMedicoAjax() {
+        Security::checkRole(['Medico']);
+        $usuarioId = $_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? 0;
+        $pacientesEnEspera = $this->obtenerPacientesEnEspera($this->getDB(), $usuarioId);
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, private');
+        echo json_encode($pacientesEnEspera, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+    }
+
+    public function retirarPacienteCola() {
+        Security::checkRole(['Medico']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+            !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            throw new RuntimeException('Solicitud no válida o token de seguridad vencido.');
+        }
+
+        $citaId = filter_var($_POST['cita_id'] ?? null, FILTER_VALIDATE_INT);
+        $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$citaId || $citaId < 1 || !$usuarioId || $usuarioId < 1) {
+            throw new InvalidArgumentException('La cita o el usuario indicado no son válidos.');
+        }
+
+        $stmt = $this->getDB()->prepare(
+            "UPDATE citas
+             SET estado = 'Cancelada'
+             WHERE id = ? AND estado = 'En espera'
+                   AND EXISTS (
+                       SELECT 1 FROM medicos m
+                       WHERE m.id = citas.medico_id AND m.usuario_id = ?
+                   )"
+        );
+        $stmt->execute([$citaId, $usuarioId]);
+        if ($stmt->rowCount() !== 1) {
+            throw new RuntimeException('El paciente ya no está en su cola de espera o la cita ya fue atendida.');
+        }
+
+        header('Location: index.php?action=dashboard&success=paciente_retirado');
+        exit();
+    }
+
     public function nuevoExpediente() {
         Security::checkRole(['Enfermera', 'Recepcion']);
         require __DIR__ . '/../views/enfermera/nuevo_expediente.php';
@@ -119,7 +165,7 @@ class PacienteController {
                  INNER JOIN pacientes p ON p.id = c.paciente_id
                  INNER JOIN medicos m ON m.id = c.medico_id
                  INNER JOIN usuarios u ON u.id = m.usuario_id
-                 INNER JOIN black_especialidades e ON e.id = m.especialidad_id
+                 INNER JOIN especialidades e ON e.id = m.especialidad_id
                  WHERE c.id = ? AND c.estado = 'Pendiente' AND c.tipo_ingreso = 'Citado'
                        AND TIMESTAMP(c.fecha, c.hora) <= NOW()"
             );
@@ -152,7 +198,7 @@ class PacienteController {
                                 e.nombre AS especialidad
                          FROM medicos m
                          INNER JOIN usuarios u ON u.id = m.usuario_id
-                         INNER JOIN black_especialidades e ON e.id = m.especialidad_id
+                         INNER JOIN especialidades e ON e.id = m.especialidad_id
                          WHERE u.rol_id = 3 AND u.activo = 1
                          ORDER BY u.nombre, u.apellido";
         $stmtM = $db->prepare($queryMedicos);
@@ -208,7 +254,7 @@ class PacienteController {
              INNER JOIN pacientes p ON p.id = hc.paciente_id
              INNER JOIN usuarios um ON um.id = hc.medico_id
              LEFT JOIN usuarios ue ON ue.id = oa.despachado_por
-             WHERE oa.estado = 'Despachado'
+             WHERE oa.estado IN ('Aplicada', 'Despachado')
              ORDER BY oa.despachado_en DESC, oa.id DESC"
         )->fetchAll(PDO::FETCH_ASSOC);
 
@@ -270,15 +316,43 @@ class PacienteController {
         $contactoTelefono = $readString('contacto_emergencia_telefono');
         $fechaValida = DateTime::createFromFormat('Y-m-d', $fechaNac);
 
-        if ($nombres === '' || strlen($nombres) > 100 ||
-            $apellidos === '' || strlen($apellidos) > 100 ||
+        $soloLetras = static function ($valor) {
+            return $valor !== ''
+                && preg_match('/\p{L}/u', $valor)
+                && preg_match('/^[\p{L}\p{M}\s\' .-]+$/u', $valor);
+        };
+        $normalizarIdentificador = static function ($valor) {
+            return preg_replace('/[^0-9]/', '', $valor);
+        };
+        $longitudTexto = static function ($valor) {
+            return function_exists('mb_strlen') ? mb_strlen($valor, 'UTF-8') : strlen($valor);
+        };
+
+        $duiDigitos = $normalizarIdentificador($dui);
+        $telefonoDigitos = $normalizarIdentificador($telefono);
+        $contactoTelefonoDigitos = $normalizarIdentificador($contactoTelefono);
+
+        $duiValido = $dui === '' || preg_match('/^[0-9]{8}-?[0-9]$/', $dui);
+        $telefonoValido = $telefono === '' || preg_match('/^[0-9]{4}-?[0-9]{4}$/', $telefono);
+        $contactoTelefonoValido = $contactoTelefono === ''
+            || preg_match('/^[0-9]{4}-?[0-9]{4}$/', $contactoTelefono);
+
+        if ($nombres === '' || $longitudTexto($nombres) > 100 || !$soloLetras($nombres) ||
+            $apellidos === '' || $longitudTexto($apellidos) > 100 || !$soloLetras($apellidos) ||
             !$fechaValida || $fechaValida->format('Y-m-d') !== $fechaNac ||
             !in_array($sexo, ['Masculino', 'Femenino', 'Otros'], true) ||
-            $telefono === '' || strlen($telefono) > 20 ||
-            strlen($dui) > 10 || strlen($contactoNombre) > 150 ||
-            strlen($contactoTelefono) > 20) {
+            !$telefonoValido ||
+            !$duiValido || $longitudTexto($contactoNombre) > 150 ||
+            !$contactoTelefonoValido ||
+            ($contactoNombre !== '' && !$soloLetras($contactoNombre))) {
             throw new InvalidArgumentException('Revise los campos obligatorios y sus formatos.');
         }
+
+        $dui = $duiDigitos !== '' ? substr($duiDigitos, 0, 8) . '-' . substr($duiDigitos, 8, 1) : null;
+        $telefono = $telefonoDigitos !== '' ? substr($telefonoDigitos, 0, 4) . '-' . substr($telefonoDigitos, 4, 4) : '';
+        $contactoTelefono = $contactoTelefonoDigitos !== ''
+            ? substr($contactoTelefonoDigitos, 0, 4) . '-' . substr($contactoTelefonoDigitos, 4, 4)
+            : null;
 
         $db = $this->getDB();
         $lockName = 'vitasalud:expediente';

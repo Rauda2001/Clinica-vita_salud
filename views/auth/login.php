@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Acceso al Sistema - VitaSalud Metalío</title>
-    <link rel="icon" type="image/png" href="../imagen/logo.png">
+    <title>Acceso al Sistema - Vita-Salud Metalío</title>
+    <link rel="icon" type="image/jpeg" href="imagen/logo.jpeg">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css">
     <style>
@@ -57,11 +57,16 @@
 <body class="notranslate" translate="no">
 <div class="login-card">
     <div class="brand-header text-center">
-        <img class="brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
+        <img class="brand-logo" src="imagen/logo.jpeg" alt="Clínica Vita-Salud">
         <p class="text-muted small mb-0">Sistema de Gestión Médica - Metalío</p>
     </div>
     <div class="p-4">
-        <?php if (isset($_GET['error'])): ?>
+        <?php if (($_GET['error'] ?? '') === 'session_expired'): ?>
+            <div class="alert alert-warning d-flex align-items-center py-2 px-3 small rounded-3 mb-3" role="alert">
+                <i class="bi bi-clock-history me-2 fs-6"></i>
+                <div>La sesión se cerró automáticamente después de 10 minutos de inactividad.</div>
+            </div>
+        <?php elseif (isset($_GET['error'])): ?>
             <div class="alert alert-danger d-flex align-items-center py-2 px-3 small rounded-3 mb-3" role="alert">
                 <i class="bi bi-exclamation-triangle-fill me-2 fs-6"></i>
                 <div>Usuario o contraseña incorrectos.</div>
@@ -81,6 +86,10 @@
                 <div class="input-group">
                     <span class="input-group-text bg-light text-secondary border-end-0"><i class="bi bi-lock-fill"></i></span>
                     <input type="password" name="password" id="password" class="form-control border-start-0 bg-light" required>
+                    <button type="button" class="btn btn-outline-secondary" id="togglePassword"
+                            aria-label="Mostrar contraseña" aria-pressed="false">
+                        <i class="bi bi-eye" aria-hidden="true"></i>
+                    </button>
                 </div>
             </div>
             <button type="submit" class="btn btn-primary-custom w-100 fw-bold py-2 rounded-3 shadow-sm">
@@ -89,8 +98,26 @@
         </form>
     </div>
     <div class="bg-light py-2 text-center border-top">
-        <small class="text-muted" style="font-size: 0.75rem;">&copy; <?= date('Y') ?> VitaSalud Metalío - Todos los derechos reservados</small>
+        <small class="text-muted" style="font-size: 0.75rem;">&copy; <?= date('Y') ?> Clínica Vita-Salud - Todos los derechos reservados</small>
     </div>
 </div>
+<script>
+(() => {
+    localStorage.removeItem('vitasalud:last-user-activity');
+
+    const boton = document.getElementById('togglePassword');
+    const contrasena = document.getElementById('password');
+    const icono = boton.querySelector('i');
+
+    boton.addEventListener('click', () => {
+        const mostrar = contrasena.type === 'password';
+        contrasena.type = mostrar ? 'text' : 'password';
+        boton.setAttribute('aria-label', mostrar ? 'Ocultar contraseña' : 'Mostrar contraseña');
+        boton.setAttribute('aria-pressed', String(mostrar));
+        icono.classList.toggle('bi-eye', !mostrar);
+        icono.classList.toggle('bi-eye-slash', mostrar);
+    });
+})();
+</script>
 </body>
 </html>

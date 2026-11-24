@@ -5,6 +5,12 @@
 if (session_status() === PHP_SESSION_NONE) {
     session_start();
 }
+$sessionCsrfToken = Security::generateCSRFToken();
+$logoPath = rtrim($_SERVER['DOCUMENT_ROOT'] ?? '', '/\\') .
+    DIRECTORY_SEPARATOR . 'imagen' . DIRECTORY_SEPARATOR . 'logo.jpeg';
+$logoVersion = is_file($logoPath) ? filemtime($logoPath) : null;
+$logoUrl = 'imagen/logo.jpeg' .
+    ($logoVersion !== false && $logoVersion !== null ? '?v=' . $logoVersion : '');
 ?>
 <!DOCTYPE html>
 <html lang="es" class="notranslate" translate="no">
@@ -12,8 +18,8 @@ if (session_status() === PHP_SESSION_NONE) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google" content="notranslate">
-    <title>VitaSalud Metalío</title>
-    <link rel="icon" type="image/png" href="../imagen/logo.png">
+    <title>Vita-Salud Metalío</title>
+    <link rel="icon" type="image/png" href="<?= htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') ?>">
     
     <!-- Bootstrap 5 CSS & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -27,11 +33,9 @@ if (session_status() === PHP_SESSION_NONE) {
             padding: 0;
         }
         .sidebar {
-            width: 240px;
+            --bs-offcanvas-width: 240px;
             height: 100vh;
-            position: sticky;
-            top: 0;
-            background-color: #0b3c5d;
+            background-color: #15577a;
             color: #ffffff;
             display: flex;
             flex-direction: column;
@@ -52,6 +56,10 @@ if (session_status() === PHP_SESSION_NONE) {
             font-weight: 500;
             padding: 8px 12px;
         }
+        .sidebar .nav-link-consultas-atendidas {
+            font-size: 0.9rem;
+            white-space: nowrap;
+        }
         .sidebar .nav-link:hover, .sidebar .nav-link.active {
             color: #ffffff;
             background-color: rgba(255, 255, 255, 0.15);
@@ -61,16 +69,53 @@ if (session_status() === PHP_SESSION_NONE) {
             min-width: 0;
             overflow-y: auto;
         }
+        @media (min-width: 768px) {
+            .sidebar {
+                width: 240px !important;
+                height: 100vh !important;
+                position: sticky;
+                top: 0;
+                background-color: #15577a !important;
+            }
+        }
+        @media (max-width: 767.98px) {
+            .sidebar {
+                height: 100dvh;
+                justify-content: flex-start;
+                overflow-y: auto;
+            }
+            .sidebar > .pt-2.border-top {
+                margin-top: 1.5rem;
+                padding-bottom: env(safe-area-inset-bottom, 0px);
+            }
+            .main-content {
+                width: 100%;
+            }
+            .main-content .container-fluid > .d-flex.justify-content-between {
+                flex-wrap: wrap;
+            }
+            .main-content .card-header.d-flex {
+                flex-wrap: wrap;
+                gap: .5rem;
+            }
+            .main-content .card-header.d-flex > * {
+                min-width: 0;
+            }
+        }
     </style>
 </head>
-<body class="notranslate" translate="no">
+<body class="notranslate" translate="no" data-session-csrf="<?= htmlspecialchars($sessionCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
 
 <div class="d-flex">
     <!-- BARRA LATERAL / SIDEBAR -->
-    <div class="sidebar p-3 flex-shrink-0">
+    <div class="sidebar offcanvas-md offcanvas-start p-3 flex-shrink-0" id="appSidebar" tabindex="-1" aria-labelledby="appSidebarLabel">
+        <div class="offcanvas-header d-md-none px-0 pt-0">
+            <h5 class="offcanvas-title text-white" id="appSidebarLabel">Menú principal</h5>
+            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="offcanvas" aria-label="Cerrar menú"></button>
+        </div>
         <div>
             <a href="index.php?action=dashboard" class="d-block mb-2 text-white text-decoration-none">
-                <img class="sidebar-brand-logo" src="../imagen/logo.png" alt="Clínica El Doctor Feliz">
+                <img class="sidebar-brand-logo" src="<?= htmlspecialchars($logoUrl, ENT_QUOTES, 'UTF-8') ?>" alt="Clínica Vita-Salud">
             </a>
             
             <hr class="text-secondary my-2">
@@ -79,22 +124,26 @@ if (session_status() === PHP_SESSION_NONE) {
             $rolActual = $_SESSION['usuario_rol'] ?? $_SESSION['rol'] ?? null;
             $esAdmin = (string)$rolActual === '1' || strtolower((string)$rolActual) === 'administrador';
             $esEnfermeria = (string)$rolActual === '2' || in_array(strtolower((string)$rolActual), ['enfermera', 'recepcion'], true);
+            $esEnfermera = (string)$rolActual === '2' || strtolower((string)$rolActual) === 'enfermera';
+            $esMedico = (string)$rolActual === '3' || in_array(strtolower((string)$rolActual), ['medico', 'médico'], true);
             $etiquetasRol = [1 => 'Administrador', 2 => 'Enfermería', 3 => 'Médico'];
             $rolEtiqueta = is_numeric($rolActual) ? ($etiquetasRol[(int)$rolActual] ?? 'Usuario') : ($rolActual ?? 'Usuario');
             ?>
             <small class="text-uppercase text-white-50 fw-bold mb-1 d-block" style="font-size: 0.65rem;">Módulos</small>
             <ul class="nav nav-pills flex-column mb-auto">
                 <li class="nav-item">
-                    <a href="index.php?action=dashboard" class="nav-link <?= ($_GET['action'] ?? 'dashboard') === 'dashboard' ? 'active' : '' ?>">
+                    <a href="index.php?action=dashboard" class="nav-link <?= in_array($_GET['action'] ?? 'dashboard', ['dashboard', 'reportes'], true) ? 'active' : '' ?>">
                         <i class="bi bi-speedometer2 me-2"></i> Panel Principal
                     </a>
                 </li>
-                <?php if ($esEnfermeria || $esAdmin): ?>
+                <?php if ($esMedico): ?>
+                <li><a href="index.php?action=consultas_atendidas" class="nav-link nav-link-consultas-atendidas <?= in_array($_GET['action'] ?? '', ['consultas_atendidas', 'editar_consulta'], true) ? 'active' : '' ?>"><i class="bi bi-journal-check me-2"></i> Consultas atendidas hoy</a></li>
+                <?php endif; ?>
+                <?php if ($esEnfermera): ?>
                 <li><a href="index.php?action=inventario" class="nav-link"><i class="bi bi-capsule me-2"></i> Inventario y farmacia</a></li>
                 <?php endif; ?>
                 <?php if ($esAdmin): ?>
                 <li><a href="index.php?action=pacientes_estadisticas" class="nav-link <?= ($_GET['action'] ?? '') === 'pacientes_estadisticas' ? 'active' : '' ?>"><i class="bi bi-people me-2"></i> Pacientes y estadísticas</a></li>
-                <li><a href="index.php?action=reportes" class="nav-link"><i class="bi bi-graph-up-arrow me-2"></i> Reportes administrativos</a></li>
                 <li><a href="index.php?action=usuarios" class="nav-link"><i class="bi bi-people-gear me-2"></i> Usuarios y contraseñas</a></li>
                 <?php endif; ?>
             </ul>
@@ -125,3 +174,8 @@ if (session_status() === PHP_SESSION_NONE) {
 
     <!-- CONTENIDO PRINCIPAL -->
     <div class="main-content">
+        <div class="d-md-none p-2 bg-white border-bottom">
+            <button class="btn btn-outline-primary" type="button" data-bs-toggle="offcanvas" data-bs-target="#appSidebar" aria-controls="appSidebar">
+                <i class="bi bi-list me-1"></i>Menú
+            </button>
+        </div>

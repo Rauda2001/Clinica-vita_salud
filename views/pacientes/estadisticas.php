@@ -13,25 +13,25 @@ $chartFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
     </div>
 
     <div class="row g-3 mb-4">
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card shadow-sm h-100"><div class="card-body">
                 <div class="text-muted">Pacientes inscritos</div>
                 <div class="display-6 fw-bold text-primary"><?= $totalPacientes ?></div>
             </div></div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card shadow-sm h-100"><div class="card-body">
                 <div class="text-muted">Pacientes atendidos hoy</div>
                 <div class="display-6 fw-bold text-success"><?= $atendidosHoy ?></div>
             </div></div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card shadow-sm h-100"><div class="card-body">
                 <div class="text-muted">Pacientes atendidos este mes</div>
                 <div class="display-6 fw-bold text-info"><?= $atendidosMes ?></div>
             </div></div>
         </div>
-        <div class="col-sm-6 col-xl-3">
+        <div class="col-12 col-sm-6 col-xl-3">
             <div class="card shadow-sm h-100"><div class="card-body">
                 <div class="text-muted">Más visitas este mes</div>
                 <?php if ($pacienteMasFrecuente): ?>
@@ -45,13 +45,13 @@ $chartFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
     </div>
 
     <div class="row g-4 mb-4">
-        <div class="col-xl-7">
+        <div class="col-12 col-xl-7">
             <div class="card shadow-sm h-100">
                 <div class="card-header fw-bold">Pacientes atendidos por día · <?= htmlspecialchars($inicioMes->format('m/Y'), ENT_QUOTES, 'UTF-8') ?></div>
                 <div class="card-body"><div style="height: 300px"><canvas id="graficaDiaria" aria-label="Pacientes atendidos por día este mes"></canvas></div></div>
             </div>
         </div>
-        <div class="col-xl-5">
+        <div class="col-12 col-xl-5">
             <div class="card shadow-sm h-100">
                 <div class="card-header fw-bold">Tendencia mensual · últimos 12 meses</div>
                 <div class="card-body"><div style="height: 300px"><canvas id="graficaMensual" aria-label="Tendencia mensual de pacientes atendidos"></canvas></div></div>

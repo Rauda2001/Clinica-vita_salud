@@ -23,7 +23,7 @@ $citaProgramada = $citaProgramada ?? null;
     <?php endif; ?>
 
     <div class="row g-4">
-        <div class="col-xl-5">
+        <div class="col-12 col-xl-5">
             <div class="card shadow-sm">
                 <div class="card-body">
                     <?php if ($citaProgramada): ?>
@@ -43,7 +43,7 @@ $citaProgramada = $citaProgramada ?? null;
             </div>
         </div>
 
-        <div class="col-xl-7">
+        <div class="col-12 col-xl-7">
             <div class="card shadow-sm">
                 <div class="card-header bg-dark text-white d-flex justify-content-between align-items-center">
                     <strong><i class="bi bi-people-fill me-2"></i>Cola de espera activa</strong>
@@ -101,12 +101,12 @@ $citaProgramada = $citaProgramada ?? null;
                     <input type="hidden" name="paciente_id" id="triaje_paciente_id" value="<?= $citaProgramada ? (int)$citaProgramada['paciente_id'] : '' ?>">
                     <h6 class="fw-bold text-secondary mb-2">Signos vitales</h6>
                     <div class="row g-2 mb-3">
-                        <div class="col-md-3"><label class="form-label small">Presión arterial</label><input type="text" name="presion_arterial" class="form-control" placeholder="120/80"></div>
-                        <div class="col-md-3"><label class="form-label small">Temperatura (°C)</label><input type="number" step="0.1" name="temperatura" class="form-control" placeholder="36.5"></div>
-                        <div class="col-md-3"><label class="form-label small">FC (bpm)</label><input type="number" name="frecuencia_cardiaca" class="form-control" placeholder="80"></div>
-                        <div class="col-md-3"><label class="form-label small">FR (rpm)</label><input type="number" name="frecuencia_respiratoria" class="form-control" placeholder="18"></div>
-                        <div class="col-md-6"><label class="form-label small">Peso (kg)</label><input type="number" step="0.01" name="peso" class="form-control" placeholder="70.50"></div>
-                        <div class="col-md-6"><label class="form-label small">Estatura (cm)</label><input type="number" name="talla" class="form-control" placeholder="170"></div>
+                        <div class="col-12 col-md-3"><label class="form-label small">Presión arterial</label><input type="text" name="presion_arterial" class="form-control" placeholder="120/80"></div>
+                        <div class="col-12 col-md-3"><label class="form-label small">Temperatura (°C)</label><input type="number" step="0.1" name="temperatura" class="form-control" placeholder="36.5"></div>
+                        <div class="col-12 col-md-3"><label class="form-label small">FC (bpm)</label><input type="number" name="frecuencia_cardiaca" class="form-control" placeholder="80"></div>
+                        <div class="col-12 col-md-3"><label class="form-label small">FR (rpm)</label><input type="number" name="frecuencia_respiratoria" class="form-control" placeholder="18"></div>
+                        <div class="col-12 col-md-6"><label class="form-label small">Peso (kg)</label><input type="number" step="0.01" name="peso" class="form-control" placeholder="70.50"></div>
+                        <div class="col-12 col-md-6"><label class="form-label small">Estatura (cm)</label><input type="number" name="talla" class="form-control" placeholder="170"></div>
                     </div>
                     <div class="mb-3">
                         <label class="form-label small fw-bold"><?= $citaProgramada ? 'Médico asignado a la cita' : 'Asignar a médico *' ?></label>

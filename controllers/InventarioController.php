@@ -6,10 +6,11 @@ class InventarioController {
     }
 
     public function index() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $db = $this->db();
         $seccionSolicitada = $_GET['seccion'] ?? 'menu';
         $vistaIngresos = is_string($seccionSolicitada) && $seccionSolicitada === 'entrada';
+        $vistaSalidas = is_string($seccionSolicitada) && $seccionSolicitada === 'salida';
         $productos = $db->query(
             "SELECT id, nombre, descripcion, categoria, unidad_medida, stock, stock_minimo
              FROM inventario WHERE activo = 1 ORDER BY nombre"
@@ -27,39 +28,16 @@ class InventarioController {
              WHERE oa.estado = 'Pendiente'
              ORDER BY oa.creado_en, oa.id"
         )->fetchAll();
-        $entradas = $db->query(
-            "SELECT ei.id, ei.numero_factura, ei.proveedor, ei.comentario, ei.created_at,
-                    CONCAT_WS(' ', u.nombre, u.apellido) AS registrado_por
-             FROM entradas_inventario ei
-             LEFT JOIN usuarios u ON u.id = ei.registrado_por
-             ORDER BY ei.id DESC
-             LIMIT 10"
-        )->fetchAll();
-        if ($entradas) {
-            $indicesPorEntrada = [];
-            foreach ($entradas as $indice => $entrada) {
-                $entradas[$indice]['productos'] = [];
-                $indicesPorEntrada[(int)$entrada['id']] = $indice;
-            }
-            $placeholders = implode(',', array_fill(0, count($indicesPorEntrada), '?'));
-            $detalle = $db->prepare(
-                "SELECT entrada_id, producto_nombre, unidad_medida, cantidad
-                 FROM detalle_entradas_inventario
-                 WHERE entrada_id IN ($placeholders)
-                 ORDER BY id"
-            );
-            $detalle->execute(array_keys($indicesPorEntrada));
-            foreach ($detalle->fetchAll() as $productoEntrada) {
-                $indice = $indicesPorEntrada[(int)$productoEntrada['entrada_id']];
-                $entradas[$indice]['productos'][] = $productoEntrada;
-            }
-        }
-
         $idsEntradas = [];
         $entradaSeleccionada = null;
         $productosEntradaSeleccionada = [];
         $indiceEntradaSeleccionada = null;
         $proximoNumeroIngreso = null;
+        $idsSalidas = [];
+        $salidaSeleccionada = null;
+        $productosSalidaSeleccionada = [];
+        $indiceSalidaSeleccionada = null;
+        $proximoNumeroSalida = null;
         if ($vistaIngresos) {
             $idsEntradas = array_map(
                 'intval',
@@ -106,12 +84,58 @@ class InventarioController {
                 $productosEntradaSeleccionada = $detalleStmt->fetchAll();
             }
         }
+        if ($vistaSalidas) {
+            $idsSalidas = array_map(
+                'intval',
+                $db->query("SELECT id FROM salidas_inventario ORDER BY id")->fetchAll(PDO::FETCH_COLUMN)
+            );
+            $proximoNumeroSalida = $db->query(
+                "SELECT AUTO_INCREMENT
+                 FROM information_schema.TABLES
+                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'salidas_inventario'"
+            )->fetchColumn();
+            if ($proximoNumeroSalida === false || $proximoNumeroSalida === null) {
+                throw new RuntimeException('No se pudo determinar el número de la próxima salida.');
+            }
+            $salidaIdSolicitada = $_GET['salida_id'] ?? null;
+            if ($salidaIdSolicitada !== null) {
+                $salidaId = is_string($salidaIdSolicitada) || is_int($salidaIdSolicitada)
+                    ? filter_var($salidaIdSolicitada, FILTER_VALIDATE_INT)
+                    : false;
+                if ($salidaId === false || $salidaId < 1) {
+                    throw new InvalidArgumentException('La salida indicada no es válida.');
+                }
+                $indiceSalidaSeleccionada = array_search((int)$salidaId, $idsSalidas, true);
+                if ($indiceSalidaSeleccionada === false) {
+                    http_response_code(404);
+                    throw new RuntimeException('No se encontró la salida de inventario solicitada.');
+                }
+
+                $salidaStmt = $db->prepare(
+                    "SELECT si.id, si.motivo, si.created_at,
+                            CONCAT_WS(' ', u.nombre, u.apellido) AS registrado_por
+                     FROM salidas_inventario si
+                     LEFT JOIN usuarios u ON u.id = si.registrado_por
+                     WHERE si.id = ?"
+                );
+                $salidaStmt->execute([$salidaId]);
+                $salidaSeleccionada = $salidaStmt->fetch();
+                $detalleStmt = $db->prepare(
+                    "SELECT producto_nombre, unidad_medida, cantidad
+                     FROM detalle_salidas_inventario
+                     WHERE salida_id = ?
+                     ORDER BY id"
+                );
+                $detalleStmt->execute([$salidaId]);
+                $productosSalidaSeleccionada = $detalleStmt->fetchAll();
+            }
+        }
 
         require __DIR__ . '/../views/enfermera/inventario.php';
     }
 
     public function imprimirAplicacionesPendientes() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $pacienteIdInput = $_GET['paciente_id'] ?? null;
         $pacienteId = is_string($pacienteIdInput) || is_int($pacienteIdInput)
             ? filter_var($pacienteIdInput, FILTER_VALIDATE_INT)
@@ -163,7 +187,7 @@ class InventarioController {
     }
 
     public function imprimirEntrada() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $entradaIdInput = $_GET['id'] ?? null;
         $entradaId = is_string($entradaIdInput) || is_int($entradaIdInput)
             ? filter_var($entradaIdInput, FILTER_VALIDATE_INT)
@@ -203,8 +227,49 @@ class InventarioController {
         require __DIR__ . '/../views/admin/entrada_imprimible.php';
     }
 
+    public function imprimirSalida() {
+        Security::checkRole(['Enfermera']);
+        $salidaIdInput = $_GET['id'] ?? null;
+        $salidaId = is_string($salidaIdInput) || is_int($salidaIdInput)
+            ? filter_var($salidaIdInput, FILTER_VALIDATE_INT)
+            : false;
+        if (!$salidaId || $salidaId < 1) {
+            throw new InvalidArgumentException('La salida indicada no es válida.');
+        }
+
+        $db = $this->db();
+        $stmt = $db->prepare(
+            "SELECT si.id, si.motivo, si.created_at,
+                    CONCAT_WS(' ', u.nombre, u.apellido) AS registrado_por
+             FROM salidas_inventario si
+             LEFT JOIN usuarios u ON u.id = si.registrado_por
+             WHERE si.id = ?"
+        );
+        $stmt->execute([$salidaId]);
+        $salida = $stmt->fetch();
+        if (!$salida) {
+            http_response_code(404);
+            throw new RuntimeException('No se encontró la salida de inventario solicitada.');
+        }
+
+        $stmt = $db->prepare(
+            "SELECT producto_nombre, unidad_medida, cantidad
+             FROM detalle_salidas_inventario
+             WHERE salida_id = ?
+             ORDER BY id"
+        );
+        $stmt->execute([$salidaId]);
+        $productosSalida = $stmt->fetchAll();
+        if (!$productosSalida) {
+            http_response_code(404);
+            throw new RuntimeException('La salida no tiene productos registrados.');
+        }
+
+        require __DIR__ . '/../views/enfermera/salida_imprimible.php';
+    }
+
     public function imprimirInventarioBajo() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $productosBajoStock = $this->db()->query(
             "SELECT nombre, descripcion, categoria, unidad_medida, stock, stock_minimo
              FROM inventario
@@ -216,7 +281,7 @@ class InventarioController {
     }
 
     public function guardarProducto() {
-        Security::checkRole(['Administrador']);
+        Security::checkRole(['Enfermera']);
         $this->validarPost();
 
         if (isset($_POST['id']) && $_POST['id'] !== '') {
@@ -247,7 +312,7 @@ class InventarioController {
     }
 
     public function registrarEntrada() {
-        Security::checkRole(['Administrador']);
+        Security::checkRole(['Enfermera']);
         $this->validarPost();
 
         $numeroFacturaInput = $_POST['numero_factura'] ?? null;
@@ -460,47 +525,158 @@ class InventarioController {
         exit();
     }
 
+    public function registrarSalida() {
+        Security::checkRole(['Enfermera']);
+        $this->validarPost();
+
+        $motivoInput = $_POST['motivo'] ?? null;
+        $productosInput = $_POST['productos'] ?? null;
+        if (!is_string($motivoInput) || !is_array($productosInput) ||
+            count($productosInput) < 1 || count($productosInput) > 50) {
+            throw new InvalidArgumentException('Indique el motivo y agregue entre 1 y 50 productos para la salida.');
+        }
+        $motivo = trim($motivoInput);
+        if ($motivo === '' || mb_strlen($motivo, 'UTF-8') > 2000) {
+            throw new InvalidArgumentException('El motivo es obligatorio y no debe superar 2000 caracteres.');
+        }
+
+        $cantidadesPorProducto = [];
+        foreach ($productosInput as $idClave => $linea) {
+            if (!is_array($linea)) {
+                throw new InvalidArgumentException('Los datos de un producto de la salida no son válidos.');
+            }
+            $idInput = $linea['id'] ?? null;
+            $idTexto = is_string($idInput) || is_int($idInput) ? trim((string)$idInput) : '';
+            if (!ctype_digit($idTexto) || (string)$idClave !== $idTexto || (int)$idTexto < 1) {
+                throw new InvalidArgumentException('Seleccione nuevamente cada producto antes de guardar.');
+            }
+
+            $cantidadInput = $linea['cantidad'] ?? null;
+            if (!is_string($cantidadInput) && !is_int($cantidadInput) && !is_float($cantidadInput)) {
+                throw new InvalidArgumentException('Indique una cantidad mayor que cero para cada producto.');
+            }
+            $cantidadTexto = str_replace(',', '.', trim((string)$cantidadInput));
+            if (!preg_match('/\A\d+(?:\.\d{1,2})?\z/', $cantidadTexto)) {
+                throw new InvalidArgumentException('La cantidad debe ser un número mayor que cero con hasta dos decimales.');
+            }
+            $cantidad = (float)$cantidadTexto;
+            if (!is_finite($cantidad) || $cantidad <= 0 || $cantidad > 99999999.99) {
+                throw new InvalidArgumentException('Cada cantidad debe ser mayor que cero y tener como máximo dos decimales.');
+            }
+            $cantidadesPorProducto[(int)$idTexto] = round(
+                ($cantidadesPorProducto[(int)$idTexto] ?? 0) + $cantidad,
+                2
+            );
+            if ($cantidadesPorProducto[(int)$idTexto] > 99999999.99) {
+                throw new InvalidArgumentException('La cantidad total por producto excede el límite permitido.');
+            }
+        }
+
+        $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$usuarioId || $usuarioId < 1) {
+            throw new RuntimeException('No se pudo identificar al usuario que registra la salida.');
+        }
+
+        $db = $this->db();
+        $db->beginTransaction();
+        try {
+            $idsOrdenados = array_keys($cantidadesPorProducto);
+            sort($idsOrdenados, SORT_NUMERIC);
+            $productoStmt = $db->prepare(
+                "SELECT id, nombre, unidad_medida, stock
+                 FROM inventario
+                 WHERE id = ? AND activo = 1
+                 FOR UPDATE"
+            );
+            $productos = [];
+            foreach ($idsOrdenados as $idProducto) {
+                $productoStmt->execute([$idProducto]);
+                $producto = $productoStmt->fetch();
+                if (!$producto) {
+                    throw new RuntimeException('Uno de los productos no existe o está inactivo. Revise el inventario e inténtelo de nuevo.');
+                }
+                if ((float)$producto['stock'] < $cantidadesPorProducto[$idProducto]) {
+                    throw new RuntimeException('Stock insuficiente para registrar la salida de ' . $producto['nombre'] . '.');
+                }
+                $productos[$idProducto] = $producto;
+            }
+
+            $salidaStmt = $db->prepare(
+                "INSERT INTO salidas_inventario (motivo, registrado_por) VALUES (?, ?)"
+            );
+            $salidaStmt->execute([$motivo, $usuarioId]);
+            $salidaId = (int)$db->lastInsertId();
+
+            $detalleStmt = $db->prepare(
+                "INSERT INTO detalle_salidas_inventario
+                 (salida_id, inventario_id, producto_nombre, unidad_medida, cantidad)
+                 VALUES (?, ?, ?, ?, ?)"
+            );
+            $stockStmt = $db->prepare(
+                "UPDATE inventario SET stock = stock - ?
+                 WHERE id = ? AND activo = 1 AND stock >= ?"
+            );
+            foreach ($idsOrdenados as $idProducto) {
+                $producto = $productos[$idProducto];
+                $cantidad = $cantidadesPorProducto[$idProducto];
+                $detalleStmt->execute([
+                    $salidaId,
+                    $idProducto,
+                    $producto['nombre'],
+                    $producto['unidad_medida'],
+                    $cantidad
+                ]);
+                $stockStmt->execute([$cantidad, $idProducto, $cantidad]);
+                if ($stockStmt->rowCount() !== 1) {
+                    throw new RuntimeException('No se pudo actualizar el stock de ' . $producto['nombre'] . '.');
+                }
+            }
+
+            $db->commit();
+        } catch (Throwable $e) {
+            if ($db->inTransaction()) {
+                $db->rollBack();
+            }
+            throw $e;
+        }
+
+        header('Location: index.php?action=inventario&seccion=salida&salida_id=' . $salidaId . '&success=salida_registrada');
+        exit();
+    }
+
     public function despachar() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $this->validarPost();
         $ordenId = filter_input(INPUT_POST, 'orden_id', FILTER_VALIDATE_INT);
         if (!$ordenId) {
             throw new InvalidArgumentException('La orden de despacho no es válida.');
         }
 
+        $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
+        if (!$usuarioId || $usuarioId < 1) {
+            throw new RuntimeException('No se pudo identificar al usuario que registra la aplicación.');
+        }
+
         $db = $this->db();
         $db->beginTransaction();
         try {
             $stmt = $db->prepare(
-                "SELECT oa.id, oa.inventario_id, oa.cantidad, oa.estado, i.stock, i.nombre
+                "SELECT oa.id, oa.estado
                  FROM ordenes_aplicacion oa
-                 JOIN inventario i ON i.id = oa.inventario_id
                  WHERE oa.id = ? FOR UPDATE"
             );
             $stmt->execute([$ordenId]);
             $orden = $stmt->fetch();
             if (!$orden || $orden['estado'] !== 'Pendiente') {
-                throw new RuntimeException('La orden no existe o ya fue despachada.');
-            }
-            if ((float)$orden['stock'] < (float)$orden['cantidad']) {
-                throw new RuntimeException('Stock insuficiente para despachar ' . $orden['nombre'] . '.');
-            }
-
-            $descuento = $db->prepare(
-                "UPDATE inventario SET stock = stock - ?
-                 WHERE id = ? AND stock >= ?"
-            );
-            $descuento->execute([$orden['cantidad'], $orden['inventario_id'], $orden['cantidad']]);
-            if ($descuento->rowCount() !== 1) {
-                throw new RuntimeException('No se pudo actualizar el stock; vuelva a cargar la página.');
+                throw new RuntimeException('La orden no existe o ya fue aplicada.');
             }
 
             $actualizar = $db->prepare(
                 "UPDATE ordenes_aplicacion
-                 SET estado = 'Despachado', despachado_por = ?, despachado_en = NOW()
+                 SET estado = 'Aplicada', despachado_por = ?, despachado_en = NOW()
                  WHERE id = ? AND estado = 'Pendiente'"
             );
-            $actualizar->execute([$_SESSION['usuario_id'] ?? $_SESSION['user_id'], $ordenId]);
+            $actualizar->execute([$usuarioId, $ordenId]);
             if ($actualizar->rowCount() !== 1) {
                 throw new RuntimeException('La orden ya fue procesada por otro usuario.');
             }
@@ -516,12 +692,12 @@ class InventarioController {
         $destino = in_array($_POST['return_to'] ?? '', $destinoPermitido, true)
             ? $_POST['return_to']
             : 'inventario';
-        header('Location: index.php?action=' . $destino . '&success=despacho_realizado');
+        header('Location: index.php?action=' . $destino . '&success=aplicacion_registrada');
         exit();
     }
 
     public function registrarAplicacionesPaciente() {
-        Security::checkRole(['Administrador', 'Enfermera', 'Recepcion']);
+        Security::checkRole(['Enfermera']);
         $this->validarPost();
 
         $pacienteInput = $_POST['paciente_id'] ?? null;
@@ -533,7 +709,7 @@ class InventarioController {
         }
 
         $usuarioId = filter_var($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? null, FILTER_VALIDATE_INT);
-        if (!$usuarioId) {
+        if (!$usuarioId || $usuarioId < 1) {
             throw new RuntimeException('No se pudo identificar al usuario que registra las aplicaciones.');
         }
 
@@ -541,12 +717,11 @@ class InventarioController {
         $db->beginTransaction();
         try {
             $stmt = $db->prepare(
-                "SELECT oa.id, oa.inventario_id, oa.cantidad, i.stock, i.nombre
+                "SELECT oa.id
                  FROM ordenes_aplicacion oa
                  INNER JOIN historial_clinico hc ON hc.id = oa.historial_id
-                 INNER JOIN inventario i ON i.id = oa.inventario_id
                  WHERE hc.paciente_id = ? AND oa.estado = 'Pendiente'
-                 ORDER BY oa.inventario_id, oa.id
+                 ORDER BY oa.id
                  FOR UPDATE"
             );
             $stmt->execute([$pacienteId]);
@@ -555,31 +730,9 @@ class InventarioController {
                 throw new RuntimeException('El paciente ya no tiene aplicaciones pendientes.');
             }
 
-            $cantidadesPorProducto = [];
-            $productos = [];
-            foreach ($ordenes as $orden) {
-                $productoId = (int)$orden['inventario_id'];
-                $cantidadesPorProducto[$productoId] = ($cantidadesPorProducto[$productoId] ?? 0) + (float)$orden['cantidad'];
-                $productos[$productoId] = $orden;
-            }
-
-            $descontar = $db->prepare(
-                "UPDATE inventario SET stock = stock - ?
-                 WHERE id = ? AND stock >= ?"
-            );
-            foreach ($cantidadesPorProducto as $productoId => $cantidadTotal) {
-                if ((float)$productos[$productoId]['stock'] < $cantidadTotal) {
-                    throw new RuntimeException('Stock insuficiente para aplicar ' . $productos[$productoId]['nombre'] . '.');
-                }
-                $descontar->execute([$cantidadTotal, $productoId, $cantidadTotal]);
-                if ($descontar->rowCount() !== 1) {
-                    throw new RuntimeException('No se pudo actualizar el stock de ' . $productos[$productoId]['nombre'] . '.');
-                }
-            }
-
             $actualizar = $db->prepare(
                 "UPDATE ordenes_aplicacion
-                 SET estado = 'Despachado', despachado_por = ?, despachado_en = NOW()
+                 SET estado = 'Aplicada', despachado_por = ?, despachado_en = NOW()
                  WHERE id = ? AND estado = 'Pendiente'"
             );
             foreach ($ordenes as $orden) {
@@ -597,7 +750,7 @@ class InventarioController {
             throw $e;
         }
 
-        header('Location: index.php?action=pendientes_enfermeria&success=aplicaciones_paciente_registradas');
+        header('Location: index.php?action=pendientes_enfermeria&success=aplicaciones_registradas');
         exit();
     }
 

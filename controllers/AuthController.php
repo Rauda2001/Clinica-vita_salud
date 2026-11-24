@@ -53,6 +53,7 @@ class AuthController {
                         $_SESSION['usuario_nombre'] = $usuario['nombre'] . ' ' . $usuario['apellido'];
                         $_SESSION['usuario_rol'] = (int)$usuario['rol_id'];
                         $_SESSION['username'] = $usuario['username'];
+                        $_SESSION['last_activity'] = time();
 
                         header("Location: index.php?action=dashboard");
                         exit();
@@ -73,6 +74,24 @@ class AuthController {
         require_once __DIR__ . '/../views/auth/login.php';
     }
 
+    public function registrarActividad() {
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+            !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            throw new RuntimeException('Solicitud no válida o token de seguridad vencido.');
+        }
+
+        if (!isset($_SESSION['usuario_id'])) {
+            http_response_code(401);
+            header('Content-Type: application/json; charset=utf-8');
+            echo json_encode(['error' => 'La sesión expiró por inactividad.']);
+            return;
+        }
+
+        $_SESSION['last_activity'] = time();
+        http_response_code(204);
+    }
+
     public function logout() {
         if (session_status() === PHP_SESSION_NONE) {
             session_start();
@@ -89,7 +108,10 @@ class AuthController {
         }
 
         session_destroy();
-        header("Location: index.php?action=login");
+        $destino = ($_GET['expired'] ?? '') === '1'
+            ? 'index.php?action=login&error=session_expired'
+            : 'index.php?action=login';
+        header('Location: ' . $destino);
         exit();
     }
 }
