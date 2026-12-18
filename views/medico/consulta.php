@@ -10,7 +10,6 @@ $descuentoConsulta = $modoEdicion ? (float)($paciente['descuento_monto'] ?? 0) :
 $totalCobradoConsulta = $modoEdicion ? (float)($paciente['total_cobrado'] ?? 0) : 0;
 $metodoPagoConsulta = $modoEdicion ? (string)($paciente['metodo_pago'] ?? 'Efectivo') : 'Efectivo';
 $motivoExoneracionConsulta = $modoEdicion ? (string)($paciente['motivo_exoneracion'] ?? '') : '';
-$comprobanteConsulta = $modoEdicion ? (string)($paciente['numero_comprobante'] ?? '') : '';
 ?>
 
 <div class="container my-4">
@@ -139,10 +138,6 @@ $comprobanteConsulta = $modoEdicion ? (string)($paciente['numero_comprobante'] ?
                                     <label for="motivo_exoneracion" class="form-label">Motivo de exoneración / descuento</label>
                                     <input id="motivo_exoneracion" name="motivo_exoneracion" type="text" class="form-control" maxlength="255" value="<?= htmlspecialchars($motivoExoneracionConsulta, ENT_QUOTES, 'UTF-8') ?>" placeholder="Justificación requerida para descuentos y exoneraciones">
                                     <div class="invalid-feedback">Debe escribir el motivo para este tipo de cobro.</div>
-                                </div>
-                                <div class="col-12">
-                                    <label for="numero_comprobante" class="form-label">N° de factura / DTE (opcional)</label>
-                                    <input id="numero_comprobante" name="numero_comprobante" type="text" class="form-control" maxlength="100" value="<?= htmlspecialchars($comprobanteConsulta, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ej.: FACT-000123 o DTE-456789">
                                 </div>
                             </div>
                         </div>

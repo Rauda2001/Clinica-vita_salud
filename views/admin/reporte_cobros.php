@@ -83,7 +83,7 @@ if (!empty($vistaImprimible)) {
                     <tr>
                         <th>Expediente</th><th>Paciente</th><th>Fecha</th><th>Médico</th>
                         <th>Tipo de cobro</th><th class="text-end">Monto regular</th><th class="text-end">Descuento</th>
-                        <th class="text-end">Total cobrado</th><th>Motivo</th><th>Método de pago</th><th>Comprobante / DTE</th>
+                        <th class="text-end">Total cobrado</th><th>Motivo</th><th>Método de pago</th>
                     </tr>
                 </thead>
                 <tbody>
@@ -99,11 +99,10 @@ if (!empty($vistaImprimible)) {
                         <td class="text-end fw-bold">$<?= number_format((float)$fila['total_cobrado'], 2) ?></td>
                         <td><?= htmlspecialchars($fila['motivo_exoneracion'] ?: '-', ENT_QUOTES, 'UTF-8') ?></td>
                         <td><?= htmlspecialchars($fila['metodo_pago'] ?: '-', ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($fila['numero_comprobante'] ?: '-', ENT_QUOTES, 'UTF-8') ?></td>
                     </tr>
                 <?php endforeach; ?>
                 <?php if (!$detalleCobros): ?>
-                    <tr><td colspan="11" class="text-center text-muted py-4">No hay consultas registradas en este rango.</td></tr>
+                    <tr><td colspan="10" class="text-center text-muted py-4">No hay consultas registradas en este rango.</td></tr>
                 <?php endif; ?>
                 </tbody>
             </table>

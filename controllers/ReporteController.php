@@ -133,7 +133,7 @@ class ReporteController {
         $stmt = $db->prepare(
             "SELECT hc.id, hc.tipo_cobro, hc.monto_regular, hc.descuento_monto,
                     hc.motivo_exoneracion, hc.total_cobrado, hc.metodo_pago,
-                    hc.numero_comprobante, hc.fecha_consulta,
+                    hc.fecha_consulta,
                     p.expediente, p.nombres, p.apellidos,
                     CONCAT(u.nombre, ' ', u.apellido) AS medico
              FROM historial_clinico hc
@@ -176,7 +176,7 @@ class ReporteController {
             fputcsv($salida, [
                 'Expediente', 'Paciente', 'Fecha', 'Médico', 'Tipo de cobro',
                 'Monto regular', 'Descuento', 'Total cobrado', 'Motivo',
-                'Método de pago', 'N° Comprobante/DTE'
+                'Método de pago'
             ]);
             foreach ($detalleCobros as $fila) {
                 fputcsv($salida, [
@@ -190,7 +190,6 @@ class ReporteController {
                     number_format((float)$fila['total_cobrado'], 2, '.', ''),
                     $fila['motivo_exoneracion'] ?: '',
                     $fila['metodo_pago'] ?: '',
-                    $fila['numero_comprobante'] ?: '',
                 ]);
             }
             fclose($salida);
