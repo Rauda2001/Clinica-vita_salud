@@ -17,7 +17,7 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
             <h2 class="mb-1"><i class="bi bi-calendar2-check text-primary me-2"></i>Citas y aplicaciones pendientes</h2>
             <p class="text-muted mb-0">Asigna hora a las citas de seguimiento y marca las aplicaciones indicadas por el médico. Esto no descuenta existencias; registra el consumo en Salida de inventario.</p>
         </div>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        <a href="index.php?action=pendientes_enfermeria" class="btn btn-outline-secondary">Volver a pendientes</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'hora_cita_guardada'): ?>
@@ -60,7 +60,7 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
                                 data-tipo-ingreso="<?= htmlspecialchars($cita['tipo_ingreso'], ENT_QUOTES, 'UTF-8') ?>">
                                 <td>
                                     <strong class="d-block"><?= htmlspecialchars($cita['paciente_nombre'], ENT_QUOTES, 'UTF-8') ?></strong>
-                                    <small class="text-muted"><?= htmlspecialchars($cita['expediente'], ENT_QUOTES, 'UTF-8') ?> · Dr(a). <?= htmlspecialchars($cita['medico_nombre'], ENT_QUOTES, 'UTF-8') ?></small>
+                                    <small class="text-muted"><?= htmlspecialchars($cita['expediente'], ENT_QUOTES, 'UTF-8') ?> · <?= $cita['medico_id'] === null ? 'Médico por asignar' : 'Dr(a). ' . htmlspecialchars($cita['medico_nombre'], ENT_QUOTES, 'UTF-8') ?></small>
                                     <?php if ($cita['motivo']): ?><small class="d-block text-muted"><?= htmlspecialchars($cita['motivo'], ENT_QUOTES, 'UTF-8') ?></small><?php endif; ?>
                                 </td>
                                 <td><?= htmlspecialchars(date('d/m/Y', strtotime($cita['fecha'])), ENT_QUOTES, 'UTF-8') ?></td>

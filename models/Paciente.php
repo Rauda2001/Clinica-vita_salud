@@ -63,31 +63,75 @@ class Paciente {
         $anioActual = date('Y');
         $prefix = "VS-" . $anioActual . "-";
 
-        $sql = "SELECT expediente FROM pacientes WHERE expediente LIKE :prefix ORDER BY id DESC LIMIT 1";
+        $sql = "SELECT expediente FROM pacientes WHERE expediente LIKE :prefix";
         $stmt = $this->db->prepare($sql);
         $stmt->execute([':prefix' => $prefix . '%']);
-        $ultimo = $stmt->fetch(PDO::FETCH_ASSOC);
-
-        if ($ultimo) {
-            $partes = explode('-', $ultimo['expediente']);
-            $correlativo = (int)end($partes) + 1;
-        } else {
-            $correlativo = 1;
+        $ultimoNumero = 0;
+        foreach ($stmt->fetchAll(PDO::FETCH_COLUMN) as $expedienteExistente) {
+            if (preg_match('/^VS-' . preg_quote($anioActual, '/') . '-([0-9]+)$/', (string)$expedienteExistente, $coincidencia)) {
+                $ultimoNumero = max($ultimoNumero, (int)$coincidencia[1]);
+            }
         }
 
-        return $prefix . str_pad($correlativo, 4, '0', STR_PAD_LEFT);
+        return $prefix . str_pad((string)($ultimoNumero + 1), 4, '0', STR_PAD_LEFT);
     }
 
     /**
-     * Registra un nuevo paciente en la base de datos
+     * Inserta un paciente usando el mismo generador de expedientes que el alta manual.
      */
-    public function registrar($datos) {
-        $sql = "INSERT INTO pacientes (expediente, nombres, apellidos, fecha_nacimiento, sexo, dui, direccion, telefono, contacto_emergencia) 
-                VALUES (:expediente, :nombres, :apellidos, :fecha_nacimiento, :sexo, :dui, :direccion, :telefono, :contacto_emergencia)";
+    public function crearConExpediente(array $datos) {
+        $expediente = $this->generarExpediente();
+        $stmt = $this->db->prepare(
+            'INSERT INTO pacientes
+                (expediente, nombres, apellidos, fecha_nacimiento, sexo, dui, telefono, direccion,
+                 contacto_emergencia_nombre, contacto_emergencia_telefono)
+             VALUES
+                (:expediente, :nombres, :apellidos, :fecha_nacimiento, :sexo, :dui, :telefono, :direccion,
+                 :contacto_nombre, :contacto_telefono)'
+        );
+        $stmt->execute([
+            ':expediente' => $expediente,
+            ':nombres' => $datos['nombres'],
+            ':apellidos' => $datos['apellidos'],
+            ':fecha_nacimiento' => $datos['fecha_nacimiento'],
+            ':sexo' => $datos['sexo'],
+            ':dui' => $datos['dui'] !== '' ? $datos['dui'] : null,
+            ':telefono' => $datos['telefono'] !== '' ? $datos['telefono'] : '',
+            ':direccion' => $datos['direccion'] !== '' ? $datos['direccion'] : null,
+            ':contacto_nombre' => $datos['contacto_nombre'] !== '' ? $datos['contacto_nombre'] : null,
+            ':contacto_telefono' => $datos['contacto_telefono'] !== '' ? $datos['contacto_telefono'] : null,
+        ]);
+        return $expediente;
+    }
+
+        /**
+     * Obtiene un paciente por su ID
+     */
+    public function obtenerPorId($id) {
+        $stmt = $this->db->prepare("SELECT * FROM pacientes WHERE id = :id");
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Actualiza los datos de un paciente
+     */
+    public function actualizar($id, $datos) {
+        $sql = "UPDATE pacientes SET 
+                nombres = :nombres, 
+                apellidos = :apellidos, 
+                fecha_nacimiento = :fecha_nacimiento, 
+                sexo = :sexo, 
+                dui = :dui, 
+                direccion = :direccion, 
+                telefono = :telefono, 
+                contacto_emergencia_nombre = :contacto_nombre, 
+                contacto_emergencia_telefono = :contacto_telefono
+                WHERE id = :id";
 
         $stmt = $this->db->prepare($sql);
         return $stmt->execute([
-            ':expediente' => $datos['expediente'],
+            ':id' => $id,
             ':nombres' => $datos['nombres'],
             ':apellidos' => $datos['apellidos'],
             ':fecha_nacimiento' => $datos['fecha_nacimiento'],
@@ -95,7 +139,8 @@ class Paciente {
             ':dui' => $datos['dui'] ?: null,
             ':direccion' => $datos['direccion'] ?: null,
             ':telefono' => $datos['telefono'],
-            ':contacto_emergencia' => $datos['contacto_emergencia'] ?: null
+            ':contacto_nombre' => $datos['contacto_nombre'] ?: null,
+            ':contacto_telefono' => $datos['contacto_telefono'] ?: null
         ]);
     }
 }

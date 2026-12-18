@@ -48,7 +48,7 @@
                                     <td><span class="badge bg-warning text-dark"><?= htmlspecialchars($p['estado']) ?></span></td>
                                     <td>
                                         <div class="d-flex justify-content-center align-items-center gap-2">
-                                        <a href="index.php?action=atender&cita_id=<?= $p['id'] ?>" class="btn btn-success btn-sm fw-bold">
+                                        <a href="index.php?action=atender&cita_id=<?= $p['id'] ?>&return_to=<?= urlencode('index.php?action=dashboard') ?>" class="btn btn-success btn-sm fw-bold">
                                             <i class="bi bi-box-arrow-in-right me-1"></i> Llamar / Atender Paciente
                                         </a>
                                         <form action="index.php?action=retirar_paciente_cola" method="POST" class="d-inline"
@@ -183,7 +183,7 @@
                 const acciones = document.createElement('div');
                 acciones.className = 'd-flex justify-content-center align-items-center gap-2';
                 const enlace = document.createElement('a');
-                enlace.href = `index.php?action=atender&cita_id=${encodeURIComponent(id)}`;
+                enlace.href = `index.php?action=atender&cita_id=${encodeURIComponent(id)}&return_to=${encodeURIComponent('index.php?action=dashboard')}`;
                 enlace.className = 'btn btn-success btn-sm fw-bold';
                 const icono = document.createElement('i');
                 icono.className = 'bi bi-box-arrow-in-right me-1';

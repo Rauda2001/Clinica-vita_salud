@@ -12,7 +12,7 @@ $citaProgramada = $citaProgramada ?? null;
             <h2 class="mb-1"><i class="bi bi-activity text-primary me-2"></i>Triaje y cola de espera</h2>
             <p class="text-muted mb-0">Busca al paciente, registra sus signos vitales y asígnalo a un médico.</p>
         </div>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        <a href="index.php?action=triaje_cola" class="btn btn-outline-secondary">Volver a triaje</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'triaje_guardado'): ?>
@@ -109,10 +109,11 @@ $citaProgramada = $citaProgramada ?? null;
                         <div class="col-12 col-md-6"><label class="form-label small">Estatura (cm)</label><input type="number" name="talla" class="form-control" placeholder="170"></div>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label small fw-bold"><?= $citaProgramada ? 'Médico asignado a la cita' : 'Asignar a médico *' ?></label>
-                        <select <?= $citaProgramada ? 'disabled' : 'name="medico_id" required' ?> class="form-select">
+                        <?php $medicoAsignado = $citaProgramada && $citaProgramada['medico_id'] !== null; ?>
+                        <label class="form-label small fw-bold"><?= $medicoAsignado ? 'Médico asignado a la cita' : 'Asignar a médico *' ?></label>
+                        <select <?= $medicoAsignado ? 'disabled' : 'name="medico_id" required' ?> class="form-select">
                             <option value="">-- Seleccionar médico --</option>
-                            <?php if ($citaProgramada): ?>
+                            <?php if ($medicoAsignado): ?>
                                 <?php
                                 $medicoEnLista = false;
                                 foreach ($medicos as $medico) {
@@ -129,14 +130,16 @@ $citaProgramada = $citaProgramada ?? null;
                                 <?php endif; ?>
                             <?php endif; ?>
                             <?php foreach ($medicos as $medico): ?>
-                                <option value="<?= (int)$medico['medico_id'] ?>" <?= $citaProgramada && (int)$medico['medico_id'] === (int)$citaProgramada['medico_id'] ? 'selected' : '' ?>>
+                                <option value="<?= (int)$medico['medico_id'] ?>" <?= $medicoAsignado && (int)$medico['medico_id'] === (int)$citaProgramada['medico_id'] ? 'selected' : '' ?>>
                                     Dr(a). <?= htmlspecialchars($medico['nombre_completo'], ENT_QUOTES, 'UTF-8') ?> (<?= htmlspecialchars($medico['especialidad'], ENT_QUOTES, 'UTF-8') ?>)
                                 </option>
                             <?php endforeach; ?>
                         </select>
-                        <?php if ($citaProgramada): ?>
+                        <?php if ($medicoAsignado): ?>
                             <input type="hidden" name="medico_id" value="<?= (int)$citaProgramada['medico_id'] ?>">
                             <small class="text-muted">La cita conserva el médico que le fue asignado.</small>
+                        <?php elseif ($citaProgramada): ?>
+                            <small class="text-muted">Selecciona el médico que atenderá esta cita para asignarlo a la cola.</small>
                         <?php endif; ?>
                     </div>
                     <div class="text-end">

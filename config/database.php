@@ -6,7 +6,7 @@ class Database {
     private static $password = "";
     private static $conn = null;
 
-     public static function getConnection() {
+    public static function getConnection() {
         if (self::$conn === null) {
             try {
                 self::$conn = new PDO(

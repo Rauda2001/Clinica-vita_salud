@@ -48,7 +48,7 @@
                 <?php endif; ?>
                 <div class="d-flex flex-wrap gap-2">
                     <?php if ($esMedicoActual && $consulta['cita_estado'] === 'Atendida' && (int)$consulta['medico_id'] === $usuarioIdActual): ?>
-                        <a class="btn btn-sm btn-outline-primary" href="index.php?action=editar_consulta&amp;historial_id=<?= (int)$consulta['id'] ?>&amp;cita_id=<?= (int)$consulta['cita_id'] ?>">Editar consulta</a>
+                        <a class="btn btn-sm btn-outline-primary" href="index.php?action=editar_consulta&amp;historial_id=<?= (int)$consulta['id'] ?>&amp;cita_id=<?= (int)$consulta['cita_id'] ?>&amp;return_to=<?= urlencode('index.php?action=historial&paciente_id=' . (int)$paciente['id']) ?>">Editar consulta</a>
                     <?php endif; ?>
                     <a class="btn btn-sm btn-outline-primary" href="index.php?action=imprimir_consulta&amp;cita_id=<?= (int)$consulta['cita_id'] ?>" target="_blank" rel="noopener">Imprimir resumen</a>
                 </div>

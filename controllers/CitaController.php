@@ -2,6 +2,99 @@
 require_once __DIR__ . '/../models/Cita.php';
 
 class CitaController {
+    public function nuevaCita() {
+        Security::checkRole(['Administrador', 'Enfermera']);
+
+        $stmt = Database::getConnection()->prepare(
+            "SELECT m.id, CONCAT('Dr(a). ', u.nombre, ' ', u.apellido) AS nombre,
+                    e.nombre AS especialidad
+             FROM medicos m
+             INNER JOIN usuarios u ON u.id = m.usuario_id
+             INNER JOIN especialidades e ON e.id = m.especialidad_id
+             WHERE u.rol_id = 3 AND u.activo = 1
+             ORDER BY u.nombre, u.apellido"
+        );
+        $stmt->execute();
+        $medicos = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        require __DIR__ . '/../views/enfermera/agendar_cita.php';
+    }
+
+    public function guardarCitaDirecta() {
+        Security::checkRole(['Administrador', 'Enfermera']);
+        if ($_SERVER['REQUEST_METHOD'] !== 'POST' ||
+            !Security::validateCSRFToken($_POST['csrf_token'] ?? '')) {
+            http_response_code(400);
+            throw new RuntimeException('Solicitud no válida o token de seguridad vencido.');
+        }
+
+        $pacienteId = filter_var($_POST['paciente_id'] ?? null, FILTER_VALIDATE_INT);
+        $medicoIdInput = $_POST['medico_id'] ?? '';
+        $medicoId = null;
+        $fecha = $_POST['fecha'] ?? '';
+        $hora = $_POST['hora'] ?? '';
+        $motivo = $_POST['motivo'] ?? '';
+
+        if (!$pacienteId || $pacienteId < 1 || !is_string($medicoIdInput)) {
+            throw new InvalidArgumentException('Seleccione un paciente y un médico válidos.');
+        }
+        if ($medicoIdInput !== '') {
+            $medicoId = filter_var($medicoIdInput, FILTER_VALIDATE_INT);
+            if (!$medicoId || $medicoId < 1) {
+                throw new InvalidArgumentException('El médico seleccionado no es válido.');
+            }
+        }
+        if (!is_string($fecha) || !preg_match('/^\d{4}-\d{2}-\d{2}$/D', $fecha)) {
+            throw new InvalidArgumentException('La fecha de la cita no es válida.');
+        }
+        $fechaValidada = DateTime::createFromFormat('!Y-m-d', $fecha);
+        if (!$fechaValidada || $fechaValidada->format('Y-m-d') !== $fecha ||
+            $fecha < date('Y-m-d')) {
+            throw new InvalidArgumentException('La fecha debe ser hoy o un día futuro válido.');
+        }
+        if (!is_string($hora) || !preg_match('/^(?:[01]\d|2[0-3]):[0-5]\d$/D', $hora)) {
+            throw new InvalidArgumentException('Indique una hora válida para la cita.');
+        }
+        if (!is_string($motivo) || strlen(trim($motivo)) > 255) {
+            throw new InvalidArgumentException('La nota no debe superar 255 caracteres.');
+        }
+
+        $db = Database::getConnection();
+        $stmt = $db->prepare('SELECT id FROM pacientes WHERE id = ?');
+        $stmt->execute([$pacienteId]);
+        if (!$stmt->fetchColumn()) {
+            throw new InvalidArgumentException('El paciente seleccionado no existe.');
+        }
+
+        if ($medicoId !== null) {
+            $stmt = $db->prepare(
+                "SELECT m.id
+                 FROM medicos m
+                 INNER JOIN usuarios u ON u.id = m.usuario_id
+                 WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1"
+            );
+            $stmt->execute([$medicoId]);
+            if (!$stmt->fetchColumn()) {
+                throw new InvalidArgumentException('El médico seleccionado no está disponible.');
+            }
+        }
+
+        $stmt = $db->prepare(
+            "INSERT INTO citas (paciente_id, medico_id, fecha, hora, estado, tipo_ingreso, motivo)
+             VALUES (?, ?, ?, ?, 'Pendiente', 'Citado', ?)"
+        );
+        $stmt->execute([
+            $pacienteId,
+            $medicoId,
+            $fecha,
+            $hora . ':00',
+            trim($motivo) !== '' ? trim($motivo) : null,
+        ]);
+
+        header('Location: index.php?action=nueva_cita&success=cita_agendada');
+        exit();
+    }
+
     public function dashboard() {
         Security::checkRole(['Administrador', 'Enfermera', 'Medico']);
         $citaModel = new Cita();
@@ -39,7 +132,7 @@ class CitaController {
             $citaModel->insertarCitaDirecta($paciente_id, $medico_id, $tipo);
         }
 
-        header("Location: index.php?action=dashboard&success=cola_actualizada");
+        header("Location: index.php?action=triaje_cola&success=cola_actualizada");
         exit();
     }
 
@@ -63,10 +156,18 @@ class CitaController {
         }
 
         $pacienteId = filter_var($_POST['paciente_id'] ?? null, FILTER_VALIDATE_INT);
-        $medicoId = filter_var($_POST['medico_id'] ?? null, FILTER_VALIDATE_INT);
-        if ($citaId === null &&
-            ($pacienteId === false || $pacienteId < 0 ||
-             $medicoId === false || $medicoId < 0)) {
+        $medicoIdInput = $_POST['medico_id'] ?? '';
+        $medicoId = null;
+        if (!is_string($medicoIdInput)) {
+            throw new InvalidArgumentException('El médico indicado no es válido.');
+        }
+        if ($medicoIdInput !== '') {
+            $medicoId = filter_var($medicoIdInput, FILTER_VALIDATE_INT);
+            if (!$medicoId || $medicoId < 1) {
+                throw new InvalidArgumentException('El médico indicado no es válido.');
+            }
+        }
+        if ($citaId === null && ($pacienteId === false || $pacienteId < 1 || $medicoId === null)) {
             throw new InvalidArgumentException('Debe seleccionar un paciente y un médico válidos.');
         }
 
@@ -126,17 +227,6 @@ class CitaController {
             if (!$stmt->fetchColumn()) {
                 throw new InvalidArgumentException('El paciente seleccionado no existe.');
             }
-
-            $stmt = $db->prepare(
-                'SELECT m.id
-                 FROM medicos m
-                 INNER JOIN usuarios u ON u.id = m.usuario_id
-                 WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1'
-            );
-            $stmt->execute([$medicoId]);
-            if (!$stmt->fetchColumn()) {
-                throw new InvalidArgumentException('El médico seleccionado no está disponible.');
-            }
         }
 
         $db->beginTransaction();
@@ -155,17 +245,45 @@ class CitaController {
                     throw new RuntimeException('La cita aún no ha llegado a su horario o ya no está pendiente.');
                 }
                 $pacienteId = (int)$cita['paciente_id'];
-                $medicoId = (int)$cita['medico_id'];
+                if ($cita['medico_id'] !== null) {
+                    $medicoId = (int)$cita['medico_id'];
+                } elseif ($medicoId === null) {
+                    throw new InvalidArgumentException('Seleccione el médico que atenderá al paciente.');
+                }
+
+                if ($cita['medico_id'] === null) {
+                    $stmt = $db->prepare(
+                        "SELECT m.id
+                         FROM medicos m
+                         INNER JOIN usuarios u ON u.id = m.usuario_id
+                         WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1"
+                    );
+                    $stmt->execute([$medicoId]);
+                    if (!$stmt->fetchColumn()) {
+                        throw new InvalidArgumentException('El médico seleccionado no está disponible.');
+                    }
+                }
 
                 $stmt = $db->prepare(
-                    "UPDATE citas SET estado = 'En espera'
+                    "UPDATE citas SET estado = 'En espera', medico_id = ?
                      WHERE id = ? AND estado = 'Pendiente' AND tipo_ingreso = 'Citado'"
                 );
-                $stmt->execute([$citaId]);
+                $stmt->execute([$medicoId, $citaId]);
                 if ($stmt->rowCount() !== 1) {
                     throw new RuntimeException('La cita ya fue procesada por otro usuario.');
                 }
             } else {
+                $stmt = $db->prepare(
+                    "SELECT m.id
+                     FROM medicos m
+                     INNER JOIN usuarios u ON u.id = m.usuario_id
+                     WHERE m.id = ? AND u.rol_id = 3 AND u.activo = 1"
+                );
+                $stmt->execute([$medicoId]);
+                if (!$stmt->fetchColumn()) {
+                    throw new InvalidArgumentException('El médico seleccionado no está disponible.');
+                }
+
                 $stmt = $db->prepare(
                     "INSERT INTO citas (paciente_id, medico_id, fecha, hora, estado, tipo_ingreso, motivo)
                      VALUES (?, ?, CURDATE(), CURTIME(), 'En espera', 'Orden de Llegada', 'Ingreso desde triaje')"
@@ -197,11 +315,8 @@ class CitaController {
             throw $e;
         }
 
-        if ($_POST['cita_id'] ?? '') {
-            header('Location: index.php?action=pendientes_enfermeria&success=cita_triaje_guardado');
-        } else {
-            header('Location: index.php?action=dashboard&success=triaje_guardado');
-        }
+        $redirect = 'index.php?action=triaje_cola';
+        header('Location: ' . Security::addQueryParams($redirect, ['success' => 'triaje_guardado']));
         exit();
     }
 
@@ -228,7 +343,8 @@ class CitaController {
             throw new RuntimeException('La cita ya no está pendiente o no ha llegado su horario.');
         }
 
-        header('Location: index.php?action=dashboard&success=cita_cancelada');
+        $returnTo = Security::contextReturnTo('index.php?action=pendientes_enfermeria');
+        header('Location: ' . Security::addQueryParams($returnTo, ['success' => 'cita_cancelada']));
         exit();
     }
 

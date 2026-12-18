@@ -2,6 +2,9 @@
 <div class="container-fluid py-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h2 class="fw-bold"><i class="bi bi-bar-chart-line-fill text-primary me-2"></i>Panel principal</h2>
+        <a class="btn btn-outline-primary" href="seed_consultas_demo.php">
+            <i class="bi bi-stars me-1"></i>Datos de demostración
+        </a>
     </div>
 
     <div class="row g-3 mb-4">

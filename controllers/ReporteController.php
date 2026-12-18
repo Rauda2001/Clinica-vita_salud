@@ -80,64 +80,6 @@ class ReporteController {
             $datosMeses[] = $atencionesMensuales[$clave] ?? 0;
         }
 
-        $busquedaInput = $_GET['q'] ?? '';
-        if (!is_string($busquedaInput)) {
-            throw new InvalidArgumentException('El término de búsqueda no es válido.');
-        }
-        $busqueda = trim($busquedaInput);
-        if (strlen($busqueda) > 100) {
-            throw new InvalidArgumentException('La búsqueda no debe superar 100 caracteres.');
-        }
-        $paginaInput = $_GET['pagina'] ?? 1;
-        $pagina = is_string($paginaInput) || is_int($paginaInput)
-            ? filter_var($paginaInput, FILTER_VALIDATE_INT)
-            : false;
-        $pagina = $pagina && $pagina > 0 ? $pagina : 1;
-        $porPagina = 25;
-
-        $where = '';
-        $parametros = [];
-        if ($busqueda !== '') {
-            $where = " WHERE p.expediente LIKE :expediente
-                       OR p.nombres LIKE :nombres
-                       OR p.apellidos LIKE :apellidos
-                       OR CONCAT(p.nombres, ' ', p.apellidos) LIKE :nombre_completo
-                       OR p.dui LIKE :dui";
-            $termino = '%' . $busqueda . '%';
-            $parametros = [
-                ':expediente' => $termino,
-                ':nombres' => $termino,
-                ':apellidos' => $termino,
-                ':nombre_completo' => $termino,
-                ':dui' => $termino,
-            ];
-        }
-
-        $stmtTotal = $db->prepare('SELECT COUNT(*) FROM pacientes p' . $where);
-        $stmtTotal->execute($parametros);
-        $totalCoincidencias = (int)$stmtTotal->fetchColumn();
-        $totalPaginas = max(1, (int)ceil($totalCoincidencias / $porPagina));
-        $pagina = min($pagina, $totalPaginas);
-        $offset = ($pagina - 1) * $porPagina;
-
-        $stmt = $db->prepare(
-            "SELECT p.id, p.expediente, p.nombres, p.apellidos, p.dui, p.telefono, p.created_at,
-                    COALESCE(a.total_atenciones, 0) AS total_atenciones,
-                    a.ultima_atencion
-             FROM pacientes p
-             LEFT JOIN (
-                 SELECT paciente_id, COUNT(*) AS total_atenciones, MAX(fecha) AS ultima_atencion
-                 FROM citas
-                 WHERE estado = 'Atendida'
-                 GROUP BY paciente_id
-             ) a ON a.paciente_id = p.id
-             $where
-             ORDER BY p.apellidos, p.nombres, p.id
-             LIMIT $porPagina OFFSET $offset"
-        );
-        $stmt->execute($parametros);
-        $pacientes = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
         require __DIR__ . '/../views/pacientes/estadisticas.php';
     }
 
@@ -172,5 +114,90 @@ class ReporteController {
         )->fetchAll();
 
         require __DIR__ . '/../views/admin/reportes.php';
+    }
+
+    public function reporteCobros() {
+        Security::checkRole(['Administrador']);
+        $db = Database::getConnection();
+
+        $fechaInicio = trim($_GET['fecha_inicio'] ?? date('Y-m-01'));
+        $fechaFin = trim($_GET['fecha_fin'] ?? date('Y-m-d'));
+        $validarFecha = static function ($fecha) {
+            $valor = DateTime::createFromFormat('Y-m-d', $fecha);
+            return $valor && $valor->format('Y-m-d') === $fecha;
+        };
+        if (!$validarFecha($fechaInicio) || !$validarFecha($fechaFin) || $fechaInicio > $fechaFin) {
+            throw new InvalidArgumentException('El rango de fechas no es válido.');
+        }
+
+        $stmt = $db->prepare(
+            "SELECT hc.id, hc.tipo_cobro, hc.monto_regular, hc.descuento_monto,
+                    hc.motivo_exoneracion, hc.total_cobrado, hc.metodo_pago,
+                    hc.numero_comprobante, hc.fecha_consulta,
+                    p.expediente, p.nombres, p.apellidos,
+                    CONCAT(u.nombre, ' ', u.apellido) AS medico
+             FROM historial_clinico hc
+             JOIN pacientes p ON p.id = hc.paciente_id
+             JOIN usuarios u ON u.id = hc.medico_id
+             WHERE hc.fecha_consulta >= ? AND hc.fecha_consulta < DATE_ADD(?, INTERVAL 1 DAY)
+             ORDER BY hc.fecha_consulta DESC, hc.id DESC"
+        );
+        $stmt->execute([$fechaInicio, $fechaFin]);
+        $detalleCobros = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        $totalConsultas = count($detalleCobros);
+        $consultasNormal = 0;
+        $subtotalNormal = 0.0;
+        $consultasDescuento = 0;
+        $totalDescontado = 0.0;
+        $cortesiasControles = 0;
+        $totalRealCaja = 0.0;
+        foreach ($detalleCobros as $fila) {
+            $tipo = $fila['tipo_cobro'] ?: 'Pago normal';
+            $total = (float)$fila['total_cobrado'];
+            $descuento = (float)$fila['descuento_monto'];
+            $totalRealCaja += $total;
+            if ($tipo === 'Pago normal') {
+                $consultasNormal++;
+                $subtotalNormal += $total;
+            } elseif ($tipo === 'Descuento') {
+                $consultasDescuento++;
+                $totalDescontado += $descuento;
+            } elseif (in_array($tipo, ['Cortesía', 'Control sin costo'], true)) {
+                $cortesiasControles++;
+            }
+        }
+
+        if (isset($_GET['export']) && $_GET['export'] === 'csv') {
+            header('Content-Type: text/csv; charset=utf-8');
+            header('Content-Disposition: attachment; filename="reporte_cobros_' . $fechaInicio . '_a_' . $fechaFin . '.csv"');
+            echo "\xEF\xBB\xBF";
+            $salida = fopen('php://output', 'w');
+            fputcsv($salida, [
+                'Expediente', 'Paciente', 'Fecha', 'Médico', 'Tipo de cobro',
+                'Monto regular', 'Descuento', 'Total cobrado', 'Motivo',
+                'Método de pago', 'N° Comprobante/DTE'
+            ]);
+            foreach ($detalleCobros as $fila) {
+                fputcsv($salida, [
+                    $fila['expediente'],
+                    trim($fila['nombres'] . ' ' . $fila['apellidos']),
+                    date('Y-m-d H:i', strtotime($fila['fecha_consulta'])),
+                    $fila['medico'],
+                    $fila['tipo_cobro'] ?: 'Pago normal',
+                    number_format((float)$fila['monto_regular'], 2, '.', ''),
+                    number_format((float)$fila['descuento_monto'], 2, '.', ''),
+                    number_format((float)$fila['total_cobrado'], 2, '.', ''),
+                    $fila['motivo_exoneracion'] ?: '',
+                    $fila['metodo_pago'] ?: '',
+                    $fila['numero_comprobante'] ?: '',
+                ]);
+            }
+            fclose($salida);
+            exit();
+        }
+
+        $vistaImprimible = isset($_GET['imprimir']) && $_GET['imprimir'] === '1';
+        require __DIR__ . '/../views/admin/reporte_cobros.php';
     }
 }

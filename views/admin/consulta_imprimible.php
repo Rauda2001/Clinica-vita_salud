@@ -37,7 +37,9 @@
 </head>
 <body>
 <div class="toolbar no-print">
-    <a class="back" href="index.php?action=dashboard">Volver a cola</a>
+    <a class="back" href="<?= htmlspecialchars($volverA, ENT_QUOTES, 'UTF-8') ?>">
+        <?= $volverA === 'index.php?action=consultas_atendidas' ? 'Volver a consultas atendidas' : 'Volver al panel principal' ?>
+    </a>
     <button type="button" onclick="window.print()">Imprimir / Guardar PDF</button>
 </div>
 <?php if (!empty($consultaEditada)): ?>

@@ -87,9 +87,27 @@ try {
         case 'pendientes_enfermeria':
             (new PacienteController())->pendientesEnfermeria();
             break;
+        case 'nueva_cita':
+            (new CitaController())->nuevaCita();
+            break;
+        case 'guardar_cita_directa':
+            (new CitaController())->guardarCitaDirecta();
+            break;
         case 'guardar_paciente':
-        case 'registrar_paciente':
+                case 'registrar_paciente':
             (new PacienteController())->guardar();
+            break;
+        case 'listar_pacientes':
+            (new PacienteController())->listar();
+            break;
+        case 'importar_pacientes_csv':
+            (new PacienteController())->importarPacientesCSV();
+            break;
+        case 'editar_paciente':
+            (new PacienteController())->editar();
+            break;
+        case 'actualizar_paciente':
+            (new PacienteController())->actualizar();
             break;
         case 'buscar_paciente_ajax':
             (new PacienteController())->buscarAjax();
@@ -165,6 +183,9 @@ try {
             break;
         case 'pacientes_estadisticas':
             (new ReporteController())->pacientesEstadisticas();
+            break;
+        case 'reporte_cobros':
+            (new ReporteController())->reporteCobros();
             break;
         case 'usuarios':
             (new UsuarioController())->index();

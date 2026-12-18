@@ -102,6 +102,39 @@ $logoUrl = 'imagen/logo.jpeg' .
                 min-width: 0;
             }
         }
+        .pagination-footer {
+            overflow-x: hidden;
+        }
+        .pagination-footer nav {
+            max-width: 100%;
+            overflow-x: auto;
+            scrollbar-width: thin;
+        }
+        .pagination-footer .pagination {
+            min-width: max-content;
+        }
+        .pagination-footer .page-link {
+            white-space: nowrap;
+            padding-inline: 0.55rem;
+        }
+        .pagination-size-select {
+            width: 68px;
+        }
+        .pagination-size-form {
+            flex-shrink: 0;
+        }
+        @media (max-width: 575.98px) {
+            .pagination-footer nav {
+                width: 100%;
+            }
+            .pagination-footer .pagination {
+                margin-inline: auto;
+            }
+            .pagination-summary {
+                display: block;
+                width: 100%;
+            }
+        }
     </style>
 </head>
 <body class="notranslate" translate="no" data-session-csrf="<?= htmlspecialchars($sessionCsrfToken, ENT_QUOTES, 'UTF-8') ?>">
@@ -139,12 +172,15 @@ $logoUrl = 'imagen/logo.jpeg' .
                 <?php if ($esMedico): ?>
                 <li><a href="index.php?action=consultas_atendidas" class="nav-link nav-link-consultas-atendidas <?= in_array($_GET['action'] ?? '', ['consultas_atendidas', 'editar_consulta'], true) ? 'active' : '' ?>"><i class="bi bi-journal-check me-2"></i> Consultas atendidas hoy</a></li>
                 <?php endif; ?>
-                <?php if ($esEnfermera): ?>
-                <li><a href="index.php?action=inventario" class="nav-link"><i class="bi bi-capsule me-2"></i> Inventario y farmacia</a></li>
+                                <?php if ($esEnfermera): ?>
+                <li><a href="index.php?action=inventario" class="nav-link <?= ($_GET['action'] ?? '') === 'inventario' ? 'active' : '' ?>"><i class="bi bi-capsule me-2"></i> Inventario y farmacia</a></li>
+                <li><a href="index.php?action=listar_pacientes" class="nav-link <?= in_array($_GET['action'] ?? '', ['listar_pacientes', 'editar_paciente'], true) ? 'active' : '' ?>"><i class="bi bi-person-lines-fill me-2"></i> Listado de pacientes</a></li>
                 <?php endif; ?>
                 <?php if ($esAdmin): ?>
                 <li><a href="index.php?action=pacientes_estadisticas" class="nav-link <?= ($_GET['action'] ?? '') === 'pacientes_estadisticas' ? 'active' : '' ?>"><i class="bi bi-people me-2"></i> Pacientes y estadísticas</a></li>
-                <li><a href="index.php?action=usuarios" class="nav-link"><i class="bi bi-people-gear me-2"></i> Usuarios y contraseñas</a></li>
+                <li><a href="index.php?action=reporte_cobros" class="nav-link <?= ($_GET['action'] ?? '') === 'reporte_cobros' ? 'active' : '' ?>"><i class="bi bi-cash-stack me-2"></i> Control de cobros</a></li>
+                <li><a href="index.php?action=listar_pacientes" class="nav-link <?= in_array($_GET['action'] ?? '', ['listar_pacientes', 'editar_paciente'], true) ? 'active' : '' ?>"><i class="bi bi-person-lines-fill me-2"></i> Listado de pacientes</a></li>
+                <li><a href="index.php?action=usuarios" class="nav-link <?= ($_GET['action'] ?? '') === 'usuarios' ? 'active' : '' ?>"><i class="bi bi-people-gear me-2"></i> Usuarios y contraseñas</a></li>
                 <?php endif; ?>
             </ul>
         </div>

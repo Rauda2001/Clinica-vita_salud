@@ -74,7 +74,7 @@ $csrfToken = Security::generateCSRFToken();
                                 <?= htmlspecialchars($citaLista['expediente'], ENT_QUOTES, 'UTF-8') ?>
                                 · Cita <?= htmlspecialchars(date('d/m/Y', strtotime($citaLista['fecha'])), ENT_QUOTES, 'UTF-8') ?>
                                 a las <?= htmlspecialchars(substr($citaLista['hora'], 0, 5), ENT_QUOTES, 'UTF-8') ?>
-                                · Dr(a). <?= htmlspecialchars($citaLista['medico_nombre'], ENT_QUOTES, 'UTF-8') ?>
+                                · <?= $citaLista['medico_id'] === null ? 'Médico por asignar' : 'Dr(a). ' . htmlspecialchars($citaLista['medico_nombre'], ENT_QUOTES, 'UTF-8') ?>
                             </small>
                         </div>
                         <div class="d-flex flex-wrap gap-2">
@@ -115,11 +115,20 @@ $csrfToken = Security::generateCSRFToken();
             </a>
         </div>
         <div class="col-12 col-md-6 col-xl-4">
+            <a href="index.php?action=nueva_cita" class="card h-100 shadow-sm text-decoration-none">
+                <div class="card-body">
+                    <i class="bi bi-calendar-plus fs-2 text-primary"></i>
+                    <h5 class="mt-3 text-dark">Agendar cita</h5>
+                    <p class="text-muted mb-0">Programar cita directa para un paciente en un día u hora específica.</p>
+                </div>
+            </a>
+        </div>
+        <div class="col-12 col-md-6 col-xl-4">
             <a href="index.php?action=pendientes_enfermeria" class="card h-100 shadow-sm text-decoration-none">
                 <div class="card-body">
                     <i class="bi bi-calendar2-check fs-2 text-warning"></i>
-                    <h5 class="mt-3 text-dark">Citas y aplicaciones</h5>
-                    <p class="text-muted mb-0">Asignar hora a seguimientos y revisar tratamientos por aplicar.</p>
+                    <h5 class="mt-3 text-dark">Órdenes médicas y seguimientos</h5>
+                    <p class="text-muted mb-0">Asignar hora a controles indicados por el médico y aplicar tratamientos pendientes.</p>
                 </div>
             </a>
         </div>

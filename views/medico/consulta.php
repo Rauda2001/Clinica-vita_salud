@@ -2,11 +2,21 @@
 <?php $csrfToken = Security::generateCSRFToken(); ?>
 <?php $modoEdicion = !empty($paciente['historial_id']); ?>
 <?php $indicacionesConsulta = $modoEdicion && !empty($productosIniciales) ? (string)($productosIniciales[0]['indicaciones'] ?? '') : ''; ?>
+<?php $returnTo = Security::contextReturnTo($modoEdicion ? 'index.php?action=consultas_atendidas' : 'index.php?action=dashboard'); ?>
+<?php
+$tipoCobroConsulta = $modoEdicion ? (string)($paciente['tipo_cobro'] ?? 'Pago normal') : 'Pago normal';
+$montoRegularConsulta = $modoEdicion ? (float)($paciente['monto_regular'] ?? 0) : 0;
+$descuentoConsulta = $modoEdicion ? (float)($paciente['descuento_monto'] ?? 0) : 0;
+$totalCobradoConsulta = $modoEdicion ? (float)($paciente['total_cobrado'] ?? 0) : 0;
+$metodoPagoConsulta = $modoEdicion ? (string)($paciente['metodo_pago'] ?? 'Efectivo') : 'Efectivo';
+$motivoExoneracionConsulta = $modoEdicion ? (string)($paciente['motivo_exoneracion'] ?? '') : '';
+$comprobanteConsulta = $modoEdicion ? (string)($paciente['numero_comprobante'] ?? '') : '';
+?>
 
 <div class="container my-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
         <h3 class="fw-bold text-primary mb-0"><i class="bi bi-file-earmark-medical me-2"></i><?= $modoEdicion ? 'Editar consulta médica' : 'Consulta médica' ?></h3>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary btn-sm"><?= $modoEdicion ? 'Cancelar / Volver al panel' : 'Regresar a la cola' ?></a>
+        <a href="<?= htmlspecialchars($returnTo, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-secondary btn-sm"><?= $modoEdicion ? 'Cancelar / Volver a consultas' : 'Regresar a la cola' ?></a>
     </div>
 
     <?php if ($modoEdicion && !empty($ordenesAplicadas)): ?>
@@ -49,6 +59,7 @@
         <div class="card-body">
             <form action="index.php?action=<?= $modoEdicion ? 'guardar_edicion_consulta' : 'guardar_consulta' ?>" method="POST">
                 <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo, ENT_QUOTES, 'UTF-8') ?>">
                 <input type="hidden" name="cita_id" value="<?= (int)$paciente['cita_id'] ?>">
                 <?php if ($modoEdicion): ?>
                     <input type="hidden" name="historial_id" value="<?= (int)$paciente['historial_id'] ?>">
@@ -84,6 +95,58 @@
                 <div class="mb-4">
                     <label class="form-label fw-bold">Receta externa / indicaciones farmacológicas</label>
                     <textarea name="receta" class="form-control" rows="2" maxlength="4000" placeholder="Ej.: Paracetamol 500 mg, 1 tableta cada 8 horas por 3 días. Solo medicamentos externos."><?= htmlspecialchars($modoEdicion ? $recetaTexto : '', ENT_QUOTES, 'UTF-8') ?></textarea>
+                </div>
+
+                <div class="card border-warning mb-4">
+                    <div class="card-header bg-warning-subtle fw-bold d-flex justify-content-between align-items-center">
+                        <span><i class="bi bi-cash-coin me-2"></i>Control de Cobro / Facturación</span>
+                        <button class="btn btn-sm btn-outline-secondary" type="button" data-bs-toggle="collapse" data-bs-target="#controlCobro" aria-expanded="true" aria-controls="controlCobro">
+                            Mostrar / ocultar
+                        </button>
+                    </div>
+                    <div id="controlCobro" class="collapse show">
+                        <div class="card-body">
+                            <div class="row g-3">
+                                <div class="col-12 col-md-6">
+                                    <label for="tipo_cobro" class="form-label fw-bold">Tipo de cobro</label>
+                                    <select id="tipo_cobro" name="tipo_cobro" class="form-select">
+                                        <?php foreach (['Pago normal', 'Descuento', 'Cortesía', 'Control sin costo', 'Convenio'] as $tipo): ?>
+                                            <option value="<?= htmlspecialchars($tipo, ENT_QUOTES, 'UTF-8') ?>" <?= $tipoCobroConsulta === $tipo ? 'selected' : '' ?>><?= htmlspecialchars($tipo, ENT_QUOTES, 'UTF-8') ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-6">
+                                    <label for="metodo_pago" class="form-label fw-bold">Método de pago</label>
+                                    <select id="metodo_pago" name="metodo_pago" class="form-select">
+                                        <?php foreach (['Efectivo', 'Transferencia', 'Tarjeta', 'No aplica'] as $metodo): ?>
+                                            <option value="<?= htmlspecialchars($metodo, ENT_QUOTES, 'UTF-8') ?>" <?= $metodoPagoConsulta === $metodo ? 'selected' : '' ?>><?= htmlspecialchars($metodo, ENT_QUOTES, 'UTF-8') ?></option>
+                                        <?php endforeach; ?>
+                                    </select>
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="monto_regular" class="form-label">Monto regular</label>
+                                    <input id="monto_regular" name="monto_regular" type="number" class="form-control" min="0" step="0.01" value="<?= number_format($montoRegularConsulta, 2, '.', '') ?>">
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="descuento_monto" class="form-label">Descuento</label>
+                                    <input id="descuento_monto" name="descuento_monto" type="number" class="form-control" min="0" step="0.01" value="<?= number_format($descuentoConsulta, 2, '.', '') ?>">
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <label for="total_cobrado" class="form-label fw-bold">Total cobrado</label>
+                                    <input id="total_cobrado" name="total_cobrado" type="number" class="form-control" min="0" step="0.01" value="<?= number_format($totalCobradoConsulta, 2, '.', '') ?>" readonly>
+                                </div>
+                                <div class="col-12">
+                                    <label for="motivo_exoneracion" class="form-label">Motivo de exoneración / descuento</label>
+                                    <input id="motivo_exoneracion" name="motivo_exoneracion" type="text" class="form-control" maxlength="255" value="<?= htmlspecialchars($motivoExoneracionConsulta, ENT_QUOTES, 'UTF-8') ?>" placeholder="Justificación requerida para descuentos y exoneraciones">
+                                    <div class="invalid-feedback">Debe escribir el motivo para este tipo de cobro.</div>
+                                </div>
+                                <div class="col-12">
+                                    <label for="numero_comprobante" class="form-label">N° de factura / DTE (opcional)</label>
+                                    <input id="numero_comprobante" name="numero_comprobante" type="text" class="form-control" maxlength="100" value="<?= htmlspecialchars($comprobanteConsulta, ENT_QUOTES, 'UTF-8') ?>" placeholder="Ej.: FACT-000123 o DTE-456789">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="card bg-light mb-4">
@@ -126,6 +189,51 @@
 </div>
 <script>
 document.addEventListener('DOMContentLoaded', function() {
+    const tipoCobro = document.getElementById('tipo_cobro');
+    const montoRegular = document.getElementById('monto_regular');
+    const descuentoMonto = document.getElementById('descuento_monto');
+    const totalCobrado = document.getElementById('total_cobrado');
+    const metodoPago = document.getElementById('metodo_pago');
+    const motivoExoneracion = document.getElementById('motivo_exoneracion');
+
+    function actualizarControlCobro() {
+        if (!tipoCobro || !montoRegular || !descuentoMonto || !totalCobrado || !metodoPago || !motivoExoneracion) return;
+        const tipo = tipoCobro.value;
+        const regular = Number(montoRegular.value) || 0;
+        const descuento = Number(descuentoMonto.value) || 0;
+        const requiereMotivo = tipo === 'Descuento' || tipo === 'Cortesía' || tipo === 'Control sin costo';
+
+        if (tipo === 'Cortesía' || tipo === 'Control sin costo') {
+            totalCobrado.value = '0.00';
+            metodoPago.value = 'No aplica';
+            descuentoMonto.value = '0.00';
+        } else if (tipo === 'Descuento') {
+            totalCobrado.value = Math.max(0, regular - descuento).toFixed(2);
+        } else if (tipo === 'Pago normal') {
+            descuentoMonto.value = '0.00';
+            totalCobrado.value = regular.toFixed(2);
+        } else if (tipo === 'Convenio') {
+            totalCobrado.value = Math.max(0, regular - descuento).toFixed(2);
+        }
+
+        motivoExoneracion.required = requiereMotivo;
+        motivoExoneracion.classList.toggle('is-invalid', requiereMotivo && motivoExoneracion.value.trim() === '');
+        descuentoMonto.disabled = tipo === 'Pago normal' || tipo === 'Cortesía' || tipo === 'Control sin costo';
+    }
+
+    if (tipoCobro) {
+        ['tipo_cobro', 'monto_regular', 'descuento_monto'].forEach(function(id) {
+            const elemento = document.getElementById(id);
+            if (elemento) elemento.addEventListener('change', actualizarControlCobro);
+        });
+        montoRegular.addEventListener('input', actualizarControlCobro);
+        descuentoMonto.addEventListener('input', actualizarControlCobro);
+        motivoExoneracion.addEventListener('input', function() {
+            motivoExoneracion.classList.toggle('is-invalid', motivoExoneracion.required && motivoExoneracion.value.trim() === '');
+        });
+        actualizarControlCobro();
+    }
+
     const buscador = document.getElementById('buscar_producto_clinica');
     const resultados = document.getElementById('resultados_productos_clinica');
     const seleccion = document.getElementById('seleccion_productos_clinica');

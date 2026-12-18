@@ -2,6 +2,7 @@
 require_once __DIR__ . '/../layouts/header.php';
 $csrfToken = Security::generateCSRFToken();
 $formData = $_SESSION['form_data'] ?? [];
+$returnTo = Security::contextReturnTo('index.php?action=nuevo_expediente');
 ?>
 
 <div class="container-fluid py-4">
@@ -10,7 +11,7 @@ $formData = $_SESSION['form_data'] ?? [];
             <h2 class="mb-1"><i class="bi bi-person-plus text-primary me-2"></i>Crear expediente nuevo</h2>
             <p class="text-muted mb-0">Registra los datos del paciente para crear su expediente clínico.</p>
         </div>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        <a href="<?= htmlspecialchars($returnTo, ENT_QUOTES, 'UTF-8') ?>" class="btn btn-outline-secondary">Cancelar y volver</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'paciente_registrado'): ?>
@@ -27,14 +28,15 @@ $formData = $_SESSION['form_data'] ?? [];
                 <div class="card-body">
                     <form action="index.php?action=registrar_paciente" method="POST">
                         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($csrfToken, ENT_QUOTES, 'UTF-8') ?>">
+                        <input type="hidden" name="return_to" value="<?= htmlspecialchars($returnTo, ENT_QUOTES, 'UTF-8') ?>">
                         <div class="row g-3 mb-3">
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold">Nombres *</label>
-                                <input type="text" name="nombres" class="form-control" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\-]+" placeholder="Ej.: María José" title="Ingrese solo letras y espacios" value="<?= htmlspecialchars($formData['nombres'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
+                                <input type="text" name="nombres" class="form-control" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\-]+" placeholder="Escriba nombre del paciente" title="Ingrese solo letras y espacios" value="<?= htmlspecialchars($formData['nombres'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold">Apellidos *</label>
-                                <input type="text" name="apellidos" class="form-control" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\-]+" placeholder="Ej.: Pérez López" title="Ingrese solo letras y espacios" value="<?= htmlspecialchars($formData['apellidos'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
+                                <input type="text" name="apellidos" class="form-control" maxlength="100" pattern="[A-Za-zÁÉÍÓÚÜÑáéíóúüñ' .\-]+" placeholder="Escriba apellidos del paciente" title="Ingrese solo letras y espacios" value="<?= htmlspecialchars($formData['apellidos'] ?? '', ENT_QUOTES, 'UTF-8') ?>" required>
                             </div>
                             <div class="col-12 col-md-6">
                                 <label class="form-label fw-bold">Fecha de nacimiento *</label>

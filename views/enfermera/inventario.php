@@ -33,7 +33,9 @@ $titulosInventario = [
             <?php if ($seccionInventario !== 'menu'): ?>
                 <a href="index.php?action=inventario" class="btn btn-outline-primary"><i class="bi bi-grid me-1"></i>Menú de farmacia</a>
             <?php endif; ?>
-            <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+            <a href="<?= $seccionInventario === 'menu' ? 'index.php?action=dashboard' : 'index.php?action=inventario' ?>" class="btn btn-outline-secondary">
+                <?= $seccionInventario === 'menu' ? 'Volver al panel' : 'Volver a inventario' ?>
+            </a>
         </div>
     </div>
 
@@ -498,11 +500,10 @@ const catalogoProductosEntrada = <?= json_encode(array_map(function ($producto) 
         'id' => (int)$producto['id'],
         'nombre' => $producto['nombre'],
         'unidad' => $producto['unidad_medida'],
-        'stock' => $producto['stock']
+        'stock' => $producto['stock'],
+        'stock_minimo' => $producto['stock_minimo']
     ];
-}, array_values(array_filter($productos, function ($producto) use ($esSalida) {
-    return !$esSalida || (float)$producto['stock'] > 0;
-}))), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
+}, array_values($productos)), JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>;
 function normalizarNombreProducto(nombre) {
     return nombre.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLocaleLowerCase();
 }
@@ -521,9 +522,7 @@ function mostrarResultadosProductosEntrada() {
     if (coincidencias.length === 0) {
         const vacio = document.createElement('div');
         vacio.className = 'list-group-item small text-muted';
-        vacio.textContent = esSalidaInventario && catalogoProductosEntrada.length === 0
-            ? mensajeSinProductosDisponibles
-            : 'No se encontraron coincidencias. Revise el nombre o registre el producto primero.';
+        vacio.textContent = 'No se encontraron coincidencias. Revise el nombre o registre el producto primero.';
         resultadosProductosEntrada.appendChild(vacio);
         resultadosProductosEntrada.hidden = false;
         return;
@@ -539,9 +538,13 @@ function mostrarResultadosProductosEntrada() {
         detalle.className = 'me-auto';
         const nombre = document.createElement('strong');
         nombre.textContent = producto.nombre;
+        
+        const badgeColor = (Number(producto.stock) <= 0) ? 'bg-danger' : 
+                          (Number(producto.stock) <= Number(producto.stock_minimo) ? 'bg-warning text-dark' : 'bg-success');
+        
         const existencia = document.createElement('small');
-        existencia.className = 'd-block text-muted';
-        existencia.textContent = 'Existencia actual: ' + producto.stock + ' ' + producto.unidad;
+        existencia.className = 'd-block mt-1';
+        existencia.innerHTML = 'Existencia: <span class="badge ' + badgeColor + '">' + producto.stock + ' ' + producto.unidad + '</span>';
         detalle.append(nombre, existencia);
 
         const agregar = document.createElement('button');
@@ -579,9 +582,13 @@ function agregarProductoSeleccionado(productoId) {
     const celdaProducto = document.createElement('td');
     const nombreProducto = document.createElement('strong');
     nombreProducto.textContent = producto.nombre;
+    
+    const badgeColor = (Number(producto.stock) <= 0) ? 'bg-danger' : 
+                      (Number(producto.stock) <= Number(producto.stock_minimo) ? 'bg-warning text-dark' : 'bg-success');
+    
     const existenciaProducto = document.createElement('small');
-    existenciaProducto.className = 'd-block text-muted';
-    existenciaProducto.textContent = 'Existencia actual: ' + producto.stock + ' ' + producto.unidad;
+    existenciaProducto.className = 'd-block mt-1';
+    existenciaProducto.innerHTML = 'Existencia: <span class="badge ' + badgeColor + '">' + producto.stock + ' ' + producto.unidad + '</span>';
     const idProducto = document.createElement('input');
     idProducto.type = 'hidden';
     idProducto.name = 'productos[' + producto.id + '][id]';
@@ -594,7 +601,7 @@ function agregarProductoSeleccionado(productoId) {
     cantidad.type = 'number';
     cantidad.name = 'productos[' + producto.id + '][cantidad]';
     cantidad.min = '0.01';
-    cantidad.max = esSalidaInventario ? String(producto.stock) : '99999999.99';
+    cantidad.max = '99999999.99';
     cantidad.step = '0.01';
     cantidad.placeholder = '0.00';
     cantidad.required = true;

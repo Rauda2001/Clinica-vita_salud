@@ -50,6 +50,9 @@ class ConsultaController {
                     hc.cita_id, hc.diagnostico, hc.tratamiento, hc.observaciones,
                     hc.historia_enfermedad, hc.examen_fisico, hc.ordenes_laboratorio,
                     hc.fecha_consulta, hc.cita_seguimiento_id,
+                    hc.tipo_cobro, hc.monto_regular, hc.descuento_monto,
+                    hc.motivo_exoneracion, hc.total_cobrado, hc.metodo_pago,
+                    hc.numero_comprobante,
                     c.fecha, c.hora, c.estado, m.id AS medico_cita_id,
                     p.*, sv.peso_kg, sv.estatura_cm, sv.temperatura_c,
                     sv.presion_arterial, sv.frecuencia_cardiaca,
@@ -224,6 +227,15 @@ class ConsultaController {
         $recetaTexto = trim($_POST['receta'] ?? '');
         $indicaciones = trim($_POST['indicaciones_med'] ?? '');
         $proximaCita = trim($_POST['proxima_cita'] ?? '');
+        $tipoCobroPermitido = ['Pago normal', 'Descuento', 'Cortesía', 'Control sin costo', 'Convenio'];
+        $metodosPermitidos = ['Efectivo', 'Transferencia', 'Tarjeta', 'No aplica'];
+        $tipoCobro = trim($_POST['tipo_cobro'] ?? 'Pago normal');
+        $metodoPago = trim($_POST['metodo_pago'] ?? 'Efectivo');
+        $motivoExoneracion = trim($_POST['motivo_exoneracion'] ?? '');
+        $numeroComprobante = trim($_POST['numero_comprobante'] ?? '');
+        $montoRegular = filter_var($_POST['monto_regular'] ?? 0, FILTER_VALIDATE_FLOAT);
+        $descuentoMonto = filter_var($_POST['descuento_monto'] ?? 0, FILTER_VALIDATE_FLOAT);
+        $totalCobrado = filter_var($_POST['total_cobrado'] ?? 0, FILTER_VALIDATE_FLOAT);
         $userId = (int)($_SESSION['usuario_id'] ?? $_SESSION['user_id'] ?? 0);
         $historialId = $modoEdicion
             ? filter_var($_POST['historial_id'] ?? null, FILTER_VALIDATE_INT)
@@ -231,6 +243,51 @@ class ConsultaController {
 
         if (!$citaId || $motivo === '' || $diagnostico === '') {
             throw new InvalidArgumentException('La cita, el motivo y el diagnóstico son obligatorios.');
+        }
+        if (!in_array($tipoCobro, $tipoCobroPermitido, true)) {
+            throw new InvalidArgumentException('El tipo de cobro seleccionado no es válido.');
+        }
+        if (!in_array($metodoPago, $metodosPermitidos, true)) {
+            throw new InvalidArgumentException('El método de pago seleccionado no es válido.');
+        }
+        if ($montoRegular === false || $montoRegular < 0 ||
+            $descuentoMonto === false || $descuentoMonto < 0 ||
+            $totalCobrado === false || $totalCobrado < 0) {
+            throw new InvalidArgumentException('Los montos de cobro no pueden ser negativos.');
+        }
+        if (in_array($tipoCobro, ['Cortesía', 'Control sin costo'], true)) {
+            $montoRegular = (float)$montoRegular;
+            $descuentoMonto = 0.0;
+            $totalCobrado = 0.0;
+            $metodoPago = 'No aplica';
+            if ($motivoExoneracion === '') {
+                throw new InvalidArgumentException('Debe indicar el motivo de la cortesía o exoneración.');
+            }
+        } elseif ($tipoCobro === 'Descuento') {
+            $totalCobrado = max(0.0, (float)$montoRegular - (float)$descuentoMonto);
+            if ($motivoExoneracion === '') {
+                throw new InvalidArgumentException('Debe indicar el motivo del descuento.');
+            }
+        } elseif ($tipoCobro === 'Pago normal') {
+            $descuentoMonto = 0.0;
+            $totalCobrado = (float)$montoRegular;
+        } elseif ($tipoCobro === 'Convenio') {
+            $totalCobrado = (float)$montoRegular - (float)$descuentoMonto;
+            if ($totalCobrado < 0) {
+                $totalCobrado = 0.0;
+            }
+        }
+        $longitudMotivo = function_exists('mb_strlen')
+            ? mb_strlen($motivoExoneracion, 'UTF-8')
+            : strlen($motivoExoneracion);
+        $longitudComprobante = function_exists('mb_strlen')
+            ? mb_strlen($numeroComprobante, 'UTF-8')
+            : strlen($numeroComprobante);
+        if ($longitudMotivo > 255) {
+            throw new InvalidArgumentException('El motivo de exoneración no debe superar 255 caracteres.');
+        }
+        if ($longitudComprobante > 100) {
+            throw new InvalidArgumentException('El número de comprobante no debe superar 100 caracteres.');
         }
         if ($modoEdicion && (!$historialId || $historialId < 1)) {
             throw new InvalidArgumentException('El registro de consulta indicado no es válido.');
@@ -266,13 +323,17 @@ class ConsultaController {
                     $db, $historialId, $citaId, $userId, $motivo, $diagnostico,
                     $historiaEnfermedad, $examenFisico, $alergiasAntecedentes,
                     $ordenesLaboratorio, $tratamiento, $recetaTexto, $indicaciones,
-                    $proximaCita, $ordenes
+                    $proximaCita, $ordenes,
+                    $tipoCobro, $montoRegular, $descuentoMonto, $motivoExoneracion,
+                    $totalCobrado, $metodoPago, $numeroComprobante
                 );
             } else {
                 $this->crearConsulta(
                     $db, $citaId, $userId, $motivo, $diagnostico, $tratamiento,
                     $historiaEnfermedad, $examenFisico, $alergiasAntecedentes,
-                    $ordenesLaboratorio, $recetaTexto, $indicaciones, $proximaCita, $ordenes
+                    $ordenesLaboratorio, $recetaTexto, $indicaciones, $proximaCita, $ordenes,
+                    $tipoCobro, $montoRegular, $descuentoMonto, $motivoExoneracion,
+                    $totalCobrado, $metodoPago, $numeroComprobante
                 );
             }
 
@@ -284,12 +345,16 @@ class ConsultaController {
             throw $e;
         }
 
-        header('Location: index.php?action=imprimir_consulta&cita_id=' . $citaId .
-            ($modoEdicion ? '&updated=1' : '&saved=1'));
+        if ($modoEdicion) {
+            $returnTo = Security::contextReturnTo('index.php?action=consultas_atendidas');
+            header('Location: ' . Security::addQueryParams($returnTo, ['updated' => '1']));
+        } else {
+            header('Location: index.php?action=imprimir_consulta&cita_id=' . $citaId . '&saved=1');
+        }
         exit();
     }
 
-    private function crearConsulta($db, $citaId, $userId, $motivo, $diagnostico, $tratamiento, $historiaEnfermedad, $examenFisico, $alergiasAntecedentes, $ordenesLaboratorio, $recetaTexto, $indicaciones, $proximaCita, $ordenes) {
+    private function crearConsulta($db, $citaId, $userId, $motivo, $diagnostico, $tratamiento, $historiaEnfermedad, $examenFisico, $alergiasAntecedentes, $ordenesLaboratorio, $recetaTexto, $indicaciones, $proximaCita, $ordenes, $tipoCobro, $montoRegular, $descuentoMonto, $motivoExoneracion, $totalCobrado, $metodoPago, $numeroComprobante) {
         $stmtCita = $db->prepare(
             "SELECT c.paciente_id, c.estado, m.usuario_id
              FROM citas c JOIN medicos m ON m.id = c.medico_id
@@ -305,8 +370,10 @@ class ConsultaController {
         $historial = $db->prepare(
             "INSERT INTO historial_clinico
                 (paciente_id, medico_id, cita_id, diagnostico, tratamiento, observaciones,
-                 historia_enfermedad, examen_fisico, ordenes_laboratorio)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)"
+                 historia_enfermedad, examen_fisico, ordenes_laboratorio,
+                 tipo_cobro, monto_regular, descuento_monto, motivo_exoneracion,
+                 total_cobrado, metodo_pago, numero_comprobante)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
         );
         $historial->execute([
             $cita['paciente_id'], $userId, $citaId, $diagnostico,
@@ -314,6 +381,11 @@ class ConsultaController {
             $historiaEnfermedad !== '' ? $historiaEnfermedad : null,
             $examenFisico !== '' ? $examenFisico : null,
             $ordenesLaboratorio !== '' ? $ordenesLaboratorio : null,
+            $tipoCobro, number_format((float)$montoRegular, 2, '.', ''),
+            number_format((float)$descuentoMonto, 2, '.', ''),
+            $motivoExoneracion !== '' ? $motivoExoneracion : null,
+            number_format((float)$totalCobrado, 2, '.', ''),
+            $metodoPago, $numeroComprobante !== '' ? $numeroComprobante : null,
         ]);
         $historialId = (int)$db->lastInsertId();
 
@@ -340,7 +412,7 @@ class ConsultaController {
         return $historialId;
     }
 
-    private function actualizarConsultaExistente($db, $historialId, $citaId, $userId, $motivo, $diagnostico, $historiaEnfermedad, $examenFisico, $alergiasAntecedentes, $ordenesLaboratorio, $tratamiento, $recetaTexto, $indicaciones, $proximaCita, $ordenes) {
+    private function actualizarConsultaExistente($db, $historialId, $citaId, $userId, $motivo, $diagnostico, $historiaEnfermedad, $examenFisico, $alergiasAntecedentes, $ordenesLaboratorio, $tratamiento, $recetaTexto, $indicaciones, $proximaCita, $ordenes, $tipoCobro, $montoRegular, $descuentoMonto, $motivoExoneracion, $totalCobrado, $metodoPago, $numeroComprobante) {
         $stmt = $db->prepare(
             "SELECT hc.id, hc.paciente_id, hc.medico_id, hc.cita_id, hc.fecha_consulta,
                     hc.cita_seguimiento_id, hc.observaciones, c.estado, m.id AS medico_cita_id,
@@ -379,6 +451,9 @@ class ConsultaController {
             "UPDATE historial_clinico
              SET diagnostico = ?, tratamiento = ?, observaciones = ?,
                  historia_enfermedad = ?, examen_fisico = ?, ordenes_laboratorio = ?,
+                 tipo_cobro = ?, monto_regular = ?, descuento_monto = ?,
+                 motivo_exoneracion = ?, total_cobrado = ?, metodo_pago = ?,
+                 numero_comprobante = ?,
                  fecha_edicion = NOW()
              WHERE id = ? AND medico_id = ?"
         );
@@ -388,6 +463,11 @@ class ConsultaController {
             $historiaEnfermedad !== '' ? $historiaEnfermedad : null,
             $examenFisico !== '' ? $examenFisico : null,
             $ordenesLaboratorio !== '' ? $ordenesLaboratorio : null,
+            $tipoCobro, number_format((float)$montoRegular, 2, '.', ''),
+            number_format((float)$descuentoMonto, 2, '.', ''),
+            $motivoExoneracion !== '' ? $motivoExoneracion : null,
+            number_format((float)$totalCobrado, 2, '.', ''),
+            $metodoPago, $numeroComprobante !== '' ? $numeroComprobante : null,
             $historialId, $userId
         ]);
 
@@ -737,6 +817,9 @@ class ConsultaController {
             throw new RuntimeException('No se encontró el resumen de la consulta.');
         }
         $consultaEditada = ($_GET['updated'] ?? '') === '1';
+        $volverA = ($_GET['return_to'] ?? '') === 'consultas_atendidas'
+            ? 'index.php?action=consultas_atendidas'
+            : 'index.php';
         if (in_array('Medico', $this->rolesActuales(), true)) {
             $stmt = $db->prepare("SELECT 1 FROM citas c JOIN medicos m ON m.id = c.medico_id WHERE c.id = ? AND m.usuario_id = ?");
             $stmt->execute([$citaId, $_SESSION['usuario_id'] ?? $_SESSION['user_id']]);

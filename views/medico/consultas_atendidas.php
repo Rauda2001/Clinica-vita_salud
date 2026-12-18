@@ -38,9 +38,9 @@
                                     <td>
                                         <div class="d-flex flex-wrap justify-content-center gap-2">
                                             <a class="btn btn-sm btn-outline-primary"
-                                               href="index.php?action=editar_consulta&amp;historial_id=<?= (int)$consultaAtendida['historial_id'] ?>&amp;cita_id=<?= (int)$consultaAtendida['cita_id'] ?>">Editar consulta</a>
+                                               href="index.php?action=editar_consulta&amp;historial_id=<?= (int)$consultaAtendida['historial_id'] ?>&amp;cita_id=<?= (int)$consultaAtendida['cita_id'] ?>&amp;return_to=<?= urlencode('index.php?action=consultas_atendidas') ?>">Editar consulta</a>
                                             <a class="btn btn-sm btn-outline-secondary"
-                                               href="index.php?action=imprimir_consulta&amp;cita_id=<?= (int)$consultaAtendida['cita_id'] ?>"
+                                               href="index.php?action=imprimir_consulta&amp;cita_id=<?= (int)$consultaAtendida['cita_id'] ?>&amp;return_to=consultas_atendidas"
                                                target="_blank" rel="noopener">Ver / Imprimir</a>
                                         </div>
                                     </td>

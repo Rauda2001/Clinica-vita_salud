@@ -9,7 +9,7 @@ $chartFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
             <h2 class="mb-1"><i class="bi bi-people text-primary me-2"></i>Pacientes y estadísticas</h2>
             <p class="text-muted mb-0">Expedientes registrados y resumen de pacientes atendidos.</p>
         </div>
-        <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
+        <a href="index.php?action=pacientes_estadisticas" class="btn btn-outline-secondary">Volver a estadísticas</a>
     </div>
 
     <div class="row g-3 mb-4">
@@ -59,54 +59,7 @@ $chartFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
         </div>
     </div>
 
-    <div class="card shadow-sm">
-        <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <strong>Todos los pacientes (<?= $totalCoincidencias ?>)</strong>
-            <form method="GET" class="d-flex gap-2">
-                <input type="hidden" name="action" value="pacientes_estadisticas">
-                <input type="search" name="q" value="<?= htmlspecialchars($busqueda, ENT_QUOTES, 'UTF-8') ?>" class="form-control form-control-sm" maxlength="100" placeholder="Buscar nombre, DUI o expediente">
-                <button class="btn btn-sm btn-primary" type="submit">Buscar</button>
-                <?php if ($busqueda !== ''): ?><a class="btn btn-sm btn-outline-secondary" href="index.php?action=pacientes_estadisticas">Limpiar</a><?php endif; ?>
-            </form>
-        </div>
-        <div class="table-responsive">
-            <table class="table table-hover align-middle mb-0">
-                <thead class="table-light">
-                    <tr><th>Expediente</th><th>Paciente</th><th>DUI</th><th>Teléfono</th><th>Atenciones</th><th>Última atención</th></tr>
-                </thead>
-                <tbody>
-                <?php foreach ($pacientes as $paciente): ?>
-                    <tr>
-                        <td><?= htmlspecialchars($paciente['expediente'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($paciente['nombres'] . ' ' . $paciente['apellidos'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($paciente['dui'] ?: '—', ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= htmlspecialchars($paciente['telefono'], ENT_QUOTES, 'UTF-8') ?></td>
-                        <td><?= (int)$paciente['total_atenciones'] ?></td>
-                        <td><?= $paciente['ultima_atencion'] ? htmlspecialchars(date('d/m/Y', strtotime($paciente['ultima_atencion'])), ENT_QUOTES, 'UTF-8') : '—' ?></td>
-                    </tr>
-                <?php endforeach; ?>
-                <?php if (!$pacientes): ?>
-                    <tr><td colspan="6" class="text-center text-muted py-4">No se encontraron pacientes.</td></tr>
-                <?php endif; ?>
-                </tbody>
-            </table>
-        </div>
-        <?php if ($totalPaginas > 1): ?>
-            <div class="card-footer d-flex justify-content-between align-items-center">
-                <small class="text-muted">Página <?= $pagina ?> de <?= $totalPaginas ?></small>
-                <div class="btn-group">
-                    <?php if ($pagina > 1): ?>
-                        <a class="btn btn-sm btn-outline-primary" href="index.php?action=pacientes_estadisticas&amp;pagina=<?= $pagina - 1 ?>&amp;q=<?= urlencode($busqueda) ?>">Anterior</a>
-                    <?php endif; ?>
-                    <?php if ($pagina < $totalPaginas): ?>
-                        <a class="btn btn-sm btn-outline-primary" href="index.php?action=pacientes_estadisticas&amp;pagina=<?= $pagina + 1 ?>&amp;q=<?= urlencode($busqueda) ?>">Siguiente</a>
-                    <?php endif; ?>
-                </div>
-            </div>
-        <?php endif; ?>
-    </div>
-
-    <p class="small text-muted mt-3 mb-0">Las gráficas cuentan pacientes únicos con cita en estado “Atendida”. El listado se puede buscar y recorrer por páginas.</p>
+    <p class="small text-muted mt-3 mb-0">Las gráficas cuentan pacientes únicos con cita en estado “Atendida”.</p>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>

@@ -76,7 +76,7 @@ class MedicoController {
                 }
 
                 $this->db->commit();
-                header("Location: index.php?action=dashboard&success=atencion_exitosa");
+                header("Location: index.php&success=atencion_exitosa");
             } catch (Exception $e) {
                 $this->db->rollBack();
                 die("Error crítico al procesar la atención médica: " . $e->getMessage());
