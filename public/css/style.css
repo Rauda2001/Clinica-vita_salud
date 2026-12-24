@@ -34,3 +34,190 @@ body {
     50% { opacity: 0.5; }
     100% { opacity: 1; }
 }
+
+/* Animaciones centrales para controles interactivos de VitaSalud */
+.btn,
+button,
+.back,
+.sidebar .nav-link {
+    transition: all 0.2s ease-in-out;
+}
+
+.btn,
+button,
+.back {
+    position: relative;
+    overflow: hidden;
+    will-change: transform, box-shadow;
+}
+
+.btn:not(:disabled):not(.disabled):hover,
+button:not(:disabled):hover,
+.back:hover,
+.sidebar .nav-link:not(.disabled):hover {
+    transform: translateY(-2px);
+}
+
+.btn:not(:disabled):not(.disabled):active,
+.btn:not(:disabled):not(.disabled).active,
+button:not(:disabled):active,
+.back:active,
+.sidebar .nav-link:active {
+    transform: translateY(0) scale(0.97);
+}
+
+.btn-primary:not(:disabled):hover,
+.btn-primary-custom:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(13, 110, 253, 0.22);
+}
+
+.btn-success:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(25, 135, 84, 0.22);
+}
+
+.btn-danger:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(220, 53, 69, 0.22);
+}
+
+.btn-warning:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(255, 193, 7, 0.24);
+}
+
+.btn-info:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(13, 202, 240, 0.20);
+}
+
+.btn-secondary:not(:disabled):hover,
+.btn-light:not(:disabled):hover,
+.btn-dark:not(:disabled):hover,
+.btn-outline-primary:not(:disabled):hover,
+.btn-outline-secondary:not(:disabled):hover,
+.btn-outline-success:not(:disabled):hover,
+.btn-outline-danger:not(:disabled):hover,
+.btn-outline-warning:not(:disabled):hover,
+.btn-outline-info:not(:disabled):hover,
+.btn-outline-light:not(:disabled):hover,
+.btn-outline-dark:not(:disabled):hover {
+    box-shadow: 0 0.38rem 0.75rem rgba(33, 37, 41, 0.16);
+}
+
+.btn-primary,
+.btn-primary-custom,
+.btn-success,
+.btn-danger {
+    isolation: isolate;
+}
+
+.btn-primary::before,
+.btn-primary-custom::before,
+.btn-success::before,
+.btn-danger::before {
+    content: "";
+    position: absolute;
+    top: -20%;
+    bottom: -20%;
+    left: -65%;
+    width: 38%;
+    background: linear-gradient(
+        105deg,
+        transparent 15%,
+        rgba(255, 255, 255, 0.34) 50%,
+        transparent 85%
+    );
+    transform: skewX(-18deg);
+    transition: left 0.42s ease-in-out;
+    pointer-events: none;
+    z-index: -1;
+}
+
+.btn-primary:not(:disabled):hover::before,
+.btn-primary-custom:not(:disabled):hover::before,
+.btn-success:not(:disabled):hover::before,
+.btn-danger:not(:disabled):hover::before {
+    left: 125%;
+}
+
+.btn:focus-visible,
+button:focus-visible,
+.back:focus-visible,
+.sidebar .nav-link:focus-visible,
+.btn-primary-custom:focus-visible {
+    outline: 3px solid #55b7e6;
+    outline-offset: 3px;
+}
+
+.sidebar .nav-link:hover {
+    box-shadow: 0 0.25rem 0.55rem rgba(0, 0, 0, 0.18);
+}
+
+/* Tarjetas clicables de los paneles de enfermería e inventario */
+a.card {
+    border: 1px solid transparent;
+    transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+    will-change: transform, box-shadow;
+}
+
+a.card:not(.pe-none):hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(15, 23, 42, 0.10);
+    border-color: rgba(15, 76, 129, 0.38);
+}
+
+a.card:not(.pe-none):active {
+    transform: translateY(-1px) scale(0.99);
+    box-shadow: 0 7px 14px rgba(15, 23, 42, 0.10);
+}
+
+a.card:not(.pe-none):focus-visible {
+    outline: 3px solid #55b7e6;
+    outline-offset: 3px;
+}
+
+a.card .card-footer .bi-arrow-right,
+a.card .card-footer i {
+    display: inline-block;
+    transition: transform 0.22s ease;
+}
+
+a.card:hover .card-footer .bi-arrow-right,
+a.card:hover .card-footer i {
+    transform: translateX(5px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .btn,
+    button,
+    .back,
+    .sidebar .nav-link {
+        transition: none;
+    }
+
+    a.card {
+        transition: none;
+    }
+
+    .btn:not(:disabled):hover,
+    .btn:not(:disabled):active,
+    .btn:not(:disabled).active,
+    button:not(:disabled):hover,
+    button:not(:disabled):active,
+    .back:hover,
+    .back:active,
+    .sidebar .nav-link:hover,
+    .sidebar .nav-link:active {
+        transform: none;
+    }
+
+    a.card:not(.pe-none):hover,
+    a.card:not(.pe-none):active,
+    a.card:hover .card-footer .bi-arrow-right,
+    a.card:hover .card-footer i {
+        transform: none;
+    }
+
+    .btn::before,
+    button::before,
+    .back::before {
+        display: none;
+    }
+}

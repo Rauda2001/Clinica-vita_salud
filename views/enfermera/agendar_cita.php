@@ -9,7 +9,7 @@ $csrfToken = Security::generateCSRFToken();
             <h2 class="mb-1"><i class="bi bi-calendar-plus text-primary me-2"></i>Agendar cita</h2>
             <p class="text-muted mb-0">Programa una cita directa para un paciente.</p>
         </div>
-        <a href="index.php?action=nueva_cita" class="btn btn-outline-secondary">Cancelar y volver</a>
+        <a href="index.php" class="btn btn-outline-secondary">Volver</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'cita_agendada'): ?>

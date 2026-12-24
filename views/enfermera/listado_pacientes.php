@@ -11,12 +11,11 @@ unset($_SESSION['import_result']);
             <h2 class="mb-1"><i class="bi bi-people text-primary me-2"></i>Listado de pacientes</h2>
             <p class="text-muted mb-0">Busca y gestiona la información de los pacientes registrados.</p>
         </div>
-        <div class="d-flex gap-2">
+        <div class="d-flex flex-wrap justify-content-end gap-2">
             <button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#modalImportarPacientes">
                 <i class="bi bi-upload me-1"></i>Importar CSV
             </button>
             <a href="index.php?action=nuevo_expediente" class="btn btn-primary"><i class="bi bi-person-plus me-1"></i>Nuevo expediente</a>
-            <a href="index.php?action=dashboard" class="btn btn-outline-secondary">Volver al panel</a>
         </div>
     </div>
 

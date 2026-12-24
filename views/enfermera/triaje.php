@@ -12,7 +12,7 @@ $citaProgramada = $citaProgramada ?? null;
             <h2 class="mb-1"><i class="bi bi-activity text-primary me-2"></i>Triaje y cola de espera</h2>
             <p class="text-muted mb-0">Busca al paciente, registra sus signos vitales y asígnalo a un médico.</p>
         </div>
-        <a href="index.php?action=triaje_cola" class="btn btn-outline-secondary">Volver a triaje</a>
+        <a href="index.php" class="btn btn-outline-secondary">Volver</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'triaje_guardado'): ?>

@@ -5,7 +5,6 @@
             <h2><i class="bi bi-people-gear text-primary me-2"></i>Usuarios y contraseñas</h2>
             <p class="text-muted mb-0">Administra las cuentas, sus nombres y credenciales de acceso.</p>
         </div>
-        <a class="btn btn-outline-secondary" href="index.php?action=usuarios">Volver a usuarios</a>
     </div>
     <?php if (isset($_GET['user_created'])): ?>
         <div class="alert alert-success">El usuario se creó correctamente.</div>

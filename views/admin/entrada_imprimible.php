@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Entrada de suministros - <?= htmlspecialchars($entrada['numero_factura'], ENT_QUOTES, 'UTF-8') ?></title>
     <link rel="icon" type="image/jpeg" href="imagen/logo.jpeg">
+    <link rel="stylesheet" href="css/style.css?v=<?= is_file(__DIR__ . '/../../public/css/style.css') ? filemtime(__DIR__ . '/../../public/css/style.css') : '1' ?>">
     <style>
         @page { size: letter; margin: 15mm; }
         * { box-sizing: border-box; }

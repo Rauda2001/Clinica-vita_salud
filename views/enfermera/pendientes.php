@@ -17,7 +17,7 @@ foreach ($aplicacionesRealizadas as $aplicacion) {
             <h2 class="mb-1"><i class="bi bi-calendar2-check text-primary me-2"></i>Citas y aplicaciones pendientes</h2>
             <p class="text-muted mb-0">Asigna hora a las citas de seguimiento y marca las aplicaciones indicadas por el médico. Esto no descuenta existencias; registra el consumo en Salida de inventario.</p>
         </div>
-        <a href="index.php?action=pendientes_enfermeria" class="btn btn-outline-secondary">Volver a pendientes</a>
+        <a href="index.php" class="btn btn-outline-secondary">Volver</a>
     </div>
 
     <?php if (($_GET['success'] ?? '') === 'hora_cita_guardada'): ?>

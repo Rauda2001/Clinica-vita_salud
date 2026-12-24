@@ -9,7 +9,6 @@ $chartFlags = JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP;
             <h2 class="mb-1"><i class="bi bi-people text-primary me-2"></i>Pacientes y estadísticas</h2>
             <p class="text-muted mb-0">Expedientes registrados y resumen de pacientes atendidos.</p>
         </div>
-        <a href="index.php?action=pacientes_estadisticas" class="btn btn-outline-secondary">Volver a estadísticas</a>
     </div>
 
     <div class="row g-3 mb-4">
